@@ -1,0 +1,8 @@
+-- Cau_03. Top 5 sân bay xuất phát theo số chuyến không hủy năm 2024.
+SELECT
+ {
+  [Measures].[Operated Flights]
+ } ON COLUMNS,
+ NON EMPTY [Cau_03] ON ROWS
+FROM [FlightCube]
+WHERE ([Date].[Year].&[2024]);

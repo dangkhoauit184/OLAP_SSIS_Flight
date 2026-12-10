@@ -1,0 +1,11 @@
+-- Cau_15. Mỗi khung giờ: TOP 2 hãng có tỷ lệ trễ từ 15 phút cao nhất, ít nhất 100 chuyến không hủy.
+SELECT
+ {
+  [Measures].[Operated Flights],
+  [Measures].[Departure Observations],
+  [Measures].[Delayed Departures],
+  [Measures].[Departure Delay Rate]
+ } ON COLUMNS,
+ NON EMPTY [Cau_15] ON ROWS
+FROM [FlightCube]
+WHERE ([Date].[Year].&[2024]);

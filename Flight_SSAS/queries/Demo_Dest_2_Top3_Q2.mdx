@@ -1,0 +1,6 @@
+﻿-- BƯỚC 2 (Destination): TOP 3 Sân bay đích hủy nhiều nhất Quý 2/2024 (DFW=32, LGA=9, ORD=9)
+SELECT
+  { ([Measures].[Cancelled Flights], [Date].[Quarter].&[20242]) } ON COLUMNS,
+  TOPCOUNT([Destination Airport].[Airport Code].[Airport Code].Members,
+    3, ([Measures].[Cancelled Flights], [Date].[Quarter].&[20242])) ON ROWS
+FROM [FlightCube];

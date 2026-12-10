@@ -1,0 +1,6 @@
+﻿-- BƯỚC 2: TOP 3 Sân bay xuất phát có số chuyến hủy nhiều nhất Quý 2/2024
+SELECT
+  { ([Measures].[Cancelled Flights], [Date].[Quarter].&[20242]) } ON COLUMNS,
+  TOPCOUNT([Origin Airport].[Airport Code].[Airport Code].Members,
+    3, ([Measures].[Cancelled Flights], [Date].[Quarter].&[20242])) ON ROWS
+FROM [FlightCube];

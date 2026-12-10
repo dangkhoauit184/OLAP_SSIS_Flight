@@ -1,0 +1,9 @@
+-- Cau_04. Hãng có ít nhất 100 chuyến hủy năm 2024.
+SELECT
+ {
+  [Measures].[Total Flights],
+  [Measures].[Cancelled Flights]
+ } ON COLUMNS,
+ NON EMPTY [Cau_04] ON ROWS
+FROM [FlightCube]
+WHERE ([Date].[Year].&[2024]);

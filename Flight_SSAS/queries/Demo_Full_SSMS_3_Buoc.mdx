@@ -1,0 +1,63 @@
+﻿-- =====================================================================
+-- BỘ A: SÂN BAY XUẤT PHÁT (Origin Airport) - Bôi đen từng câu bấm F5
+-- =====================================================================
+
+-- Câu 1: Top 3 Q1/2024 (DEN=20, ORD=18, LGA=11)
+SELECT
+  { ([Measures].[Cancelled Flights], [Date].[Quarter].&[20241]) } ON COLUMNS,
+  TOPCOUNT([Origin Airport].[Airport Code].[Airport Code].Members,
+    3, ([Measures].[Cancelled Flights], [Date].[Quarter].&[20241])) ON ROWS
+FROM [FlightCube];
+
+-- Câu 2: Top 3 Q2/2024 (DFW=17, EWR=12, ORD=9)
+SELECT
+  { ([Measures].[Cancelled Flights], [Date].[Quarter].&[20242]) } ON COLUMNS,
+  TOPCOUNT([Origin Airport].[Airport Code].[Airport Code].Members,
+    3, ([Measures].[Cancelled Flights], [Date].[Quarter].&[20242])) ON ROWS
+FROM [FlightCube];
+
+-- Câu 3: Giao Q1 & Q2 (ra ORD: 18 | 9)
+WITH
+SET [Top3_Q1] AS
+  TOPCOUNT([Origin Airport].[Airport Code].[Airport Code].Members,
+    3, ([Measures].[Cancelled Flights], [Date].[Quarter].&[20241]))
+SET [Top3_Q2] AS
+  TOPCOUNT([Origin Airport].[Airport Code].[Airport Code].Members,
+    3, ([Measures].[Cancelled Flights], [Date].[Quarter].&[20242]))
+SELECT
+  { ([Measures].[Cancelled Flights], [Date].[Quarter].&[20241]),
+    ([Measures].[Cancelled Flights], [Date].[Quarter].&[20242]) } ON COLUMNS,
+  INTERSECT([Top3_Q1], [Top3_Q2]) ON ROWS
+FROM [FlightCube];
+
+-- =====================================================================
+-- BỘ B: SÂN BAY ĐÍCH (Destination Airport - ra 2 sân bay chung ORD & DFW)
+-- =====================================================================
+
+-- Câu 1B: Top 3 Q1/2024 (ORD=14, SFO=14, DFW=13)
+SELECT
+  { ([Measures].[Cancelled Flights], [Date].[Quarter].&[20241]) } ON COLUMNS,
+  TOPCOUNT([Destination Airport].[Airport Code].[Airport Code].Members,
+    3, ([Measures].[Cancelled Flights], [Date].[Quarter].&[20241])) ON ROWS
+FROM [FlightCube];
+
+-- Câu 2B: Top 3 Q2/2024 (DFW=32, LGA=9, ORD=9)
+SELECT
+  { ([Measures].[Cancelled Flights], [Date].[Quarter].&[20242]) } ON COLUMNS,
+  TOPCOUNT([Destination Airport].[Airport Code].[Airport Code].Members,
+    3, ([Measures].[Cancelled Flights], [Date].[Quarter].&[20242])) ON ROWS
+FROM [FlightCube];
+
+-- Câu 3B: Giao Q1 & Q2 (ra ORD: 14 | 9 và DFW: 13 | 32)
+WITH
+SET [Top3_Q1] AS
+  TOPCOUNT([Destination Airport].[Airport Code].[Airport Code].Members,
+    3, ([Measures].[Cancelled Flights], [Date].[Quarter].&[20241]))
+SET [Top3_Q2] AS
+  TOPCOUNT([Destination Airport].[Airport Code].[Airport Code].Members,
+    3, ([Measures].[Cancelled Flights], [Date].[Quarter].&[20242]))
+SELECT
+  { ([Measures].[Cancelled Flights], [Date].[Quarter].&[20241]),
+    ([Measures].[Cancelled Flights], [Date].[Quarter].&[20242]) } ON COLUMNS,
+  INTERSECT([Top3_Q1], [Top3_Q2]) ON ROWS
+FROM [FlightCube];

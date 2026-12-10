@@ -1,0 +1,13 @@
+﻿-- BƯỚC 3 (Destination): GIAO Top 3 Quý 1 & Quý 2 (ra đúng 2 sân bay chung ORD và DFW)
+WITH
+SET [Top3_Q1] AS
+  TOPCOUNT([Destination Airport].[Airport Code].[Airport Code].Members,
+    3, ([Measures].[Cancelled Flights], [Date].[Quarter].&[20241]))
+SET [Top3_Q2] AS
+  TOPCOUNT([Destination Airport].[Airport Code].[Airport Code].Members,
+    3, ([Measures].[Cancelled Flights], [Date].[Quarter].&[20242]))
+SELECT
+  { ([Measures].[Cancelled Flights], [Date].[Quarter].&[20241]),
+    ([Measures].[Cancelled Flights], [Date].[Quarter].&[20242]) } ON COLUMNS,
+  INTERSECT([Top3_Q1], [Top3_Q2]) ON ROWS
+FROM [FlightCube];

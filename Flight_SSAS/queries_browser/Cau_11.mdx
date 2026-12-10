@@ -1,0 +1,8 @@
+-- Cau_11. Top 3 sân bay của mỗi bang theo chuyến không hủy trong tháng 6–8/2024.
+SELECT
+ {
+  [Measures].[Operated Flights]
+ } ON COLUMNS,
+ NON EMPTY [Cau_11] ON ROWS
+FROM [FlightCube]
+WHERE ({[Date].[Month].&[202406], [Date].[Month].&[202407], [Date].[Month].&[202408]});

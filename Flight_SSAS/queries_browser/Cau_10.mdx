@@ -1,0 +1,10 @@
+-- Cau_10. Sân bay có trên 200 chuyến không hủy và trễ hạ cánh trung bình trên 15 phút.
+SELECT
+ {
+  [Measures].[Operated Flights],
+  [Measures].[Arrival Observations],
+  [Measures].[Average Arrival Delay]
+ } ON COLUMNS,
+ NON EMPTY [Cau_10] ON ROWS
+FROM [FlightCube]
+WHERE ([Date].[Year].&[2024]);
