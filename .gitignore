@@ -18,3 +18,7 @@ flight_data_2024.csv
 *.deploymenttargets
 *.deploymentoptions
 *.configsettings
+
+# Office temporary lock files
+~$*
+
