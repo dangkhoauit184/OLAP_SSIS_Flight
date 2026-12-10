@@ -1,4 +1,4 @@
-<?xml version="1.0"?>
+﻿<?xml version="1.0"?>
 <DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
   DTS:refId="Package"
   DTS:CreationDate="10/4/2026 7:49:26 PM"
@@ -41,8 +41,8 @@
           DTS:ColumnNamesInFirstDataRow="True"
           DTS:RowDelimiter=""
           DTS:TextQualifier="_x0022_"
-          DTS:CodePage="1252"
-          DTS:ConnectionString="D:\OLAP\flight_cleaned_50k.csv">
+          DTS:CodePage="65001"
+          DTS:ConnectionString="D:\OLAPSSIS\SSIS\flight_cleaned_50k.csv">
           <DTS:FlatFileColumns>
             <DTS:FlatFileColumn
               DTS:ColumnType="Delimited"
@@ -210,6 +210,53 @@
         </DTS:ConnectionManager>
       </DTS:ObjectData>
     </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[FlatFile_AirportStates]"
+      DTS:CreationName="FLATFILE"
+      DTS:DTSID="{7F2E8B91-4A12-4C33-9D15-8E4B2F901234}"
+      DTS:ObjectName="FlatFile_AirportStates">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:Format="Delimited"
+          DTS:LocaleID="1033"
+          DTS:HeaderRowDelimiter="_x000D__x000A_"
+          DTS:ColumnNamesInFirstDataRow="True"
+          DTS:RowDelimiter=""
+          DTS:TextQualifier="_x0022_"
+          DTS:CodePage="65001"
+          DTS:ConnectionString="D:\OLAPSSIS\SSIS\Flight_SSAS\reference\airport_states.csv">
+          <DTS:FlatFileColumns>
+            <DTS:FlatFileColumn
+              DTS:ColumnType="Delimited"
+              DTS:ColumnDelimiter="_x002C_"
+              DTS:MaximumWidth="50"
+              DTS:DataType="129"
+              DTS:TextQualified="True"
+              DTS:ObjectName="AIRPORT_CODE"
+              DTS:DTSID="{A1B2C3D4-1001-4000-8000-000000000001}"
+              DTS:CreationName="" />
+            <DTS:FlatFileColumn
+              DTS:ColumnType="Delimited"
+              DTS:ColumnDelimiter="_x002C_"
+              DTS:MaximumWidth="2"
+              DTS:DataType="129"
+              DTS:TextQualified="True"
+              DTS:ObjectName="STATE_CODE"
+              DTS:DTSID="{A1B2C3D4-1002-4000-8000-000000000002}"
+              DTS:CreationName="" />
+            <DTS:FlatFileColumn
+              DTS:ColumnType="Delimited"
+              DTS:ColumnDelimiter="_x000D__x000A_"
+              DTS:MaximumWidth="100"
+              DTS:DataType="129"
+              DTS:TextQualified="True"
+              DTS:ObjectName="STATE_NAME"
+              DTS:DTSID="{A1B2C3D4-1003-4000-8000-000000000003}"
+              DTS:CreationName="" />
+          </DTS:FlatFileColumns>
+        </DTS:ConnectionManager>
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
   </DTS:ConnectionManagers>
   <DTS:Variables>
     <DTS:Variable
@@ -245,7 +292,7 @@
             <SQLTask:SqlTaskData
               xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask"
               SQLTask:Connection="{6B0EB960-A0A4-4407-B30A-D5C4728944F8}"
-              SQLTask:SqlStatementSource="USE Flight_DW;&#xA;GO&#xA;&#xA;-- 1. DIM_CARRIER&#xA;CREATE TABLE DIM_CARRIER (&#xA;    CARRIER_ID INT IDENTITY(1,1) PRIMARY KEY,&#xA;    CARRIER_CODE NVARCHAR(50) NOT NULL UNIQUE&#xA;);&#xA;&#xA;-- 2. DIM_AIRPORT&#xA;CREATE TABLE DIM_AIRPORT (&#xA;    AIRPORT_ID INT IDENTITY(1,1) PRIMARY KEY,&#xA;    AIRPORT_CODE NVARCHAR(50) NOT NULL UNIQUE,&#xA;    CITY_NAME NVARCHAR(100) NULL&#xA;);&#xA;&#xA;-- 3. DIM_CANCELLATION&#xA;CREATE TABLE DIM_CANCELLATION (&#xA;    CANCELLATION_ID INT IDENTITY(1,1) PRIMARY KEY,&#xA;    CANCELLATION_CODE NVARCHAR(50) NOT NULL UNIQUE,&#xA;    CANCELLATION_REASON NVARCHAR(100) NULL&#xA;);&#xA;&#xA;-- 4. DIM_TIME&#xA;CREATE TABLE DIM_TIME (&#xA;    TIME_ID INT IDENTITY(1,1) PRIMARY KEY,&#xA;    CRS_TIME INT NOT NULL UNIQUE,&#xA;    HOUR_NUM INT NULL,&#xA;    TIME_OF_DAY NVARCHAR(50) NULL&#xA;);&#xA;&#xA;-- 5. DIM_DATE&#xA;CREATE TABLE DIM_DATE (&#xA;    DATE_ID INT IDENTITY(1,1) PRIMARY KEY,&#xA;    FL_DATE DATE NOT NULL UNIQUE,&#xA;    YEAR_NUM INT NULL,&#xA;    QUARTER_NUM INT NULL,&#xA;    MONTH_NUM INT NULL,&#xA;    DAY_NUM INT NULL&#xA;);&#xA;&#xA;-- 6. FACT_FLIGHT&#xA;CREATE TABLE FACT_FLIGHT (&#xA;    FLIGHT_ID INT IDENTITY(1,1) PRIMARY KEY,&#xA;    DATE_ID INT NULL,&#xA;    DEP_TIME_ID INT NULL,&#xA;    CARRIER_ID INT NULL,&#xA;    ORIGIN_AIRPORT_ID INT NULL,&#xA;    DEST_AIRPORT_ID INT NULL,&#xA;    CANCELLATION_ID INT NULL,&#xA;    CRS_DEP_TIME INT NULL,&#xA;    CRS_ARR_TIME INT NULL,&#xA;    DISTANCE FLOAT NULL,&#xA;    CANCELLED INT NULL,&#xA;    DEP_DELAY FLOAT NULL,&#xA;    ARR_DELAY FLOAT NULL,&#xA;    CARRIER_DELAY FLOAT NULL,&#xA;    WEATHER_DELAY FLOAT NULL,&#xA;    NAS_DELAY FLOAT NULL,&#xA;    SECURITY_DELAY FLOAT NULL,&#xA;    LATE_AIRCRAFT_DELAY FLOAT NULL&#xA;);&#xA;&#xA;-- Enforce all six Fact-to-Dimension relationships on every full refresh.&#xA;ALTER TABLE FACT_FLIGHT &#xA;    ADD CONSTRAINT FK_FACT_DATE FOREIGN KEY (DATE_ID) REFERENCES DIM_DATE(DATE_ID);&#xA;&#xA;ALTER TABLE FACT_FLIGHT &#xA;    ADD CONSTRAINT FK_FACT_CARRIER FOREIGN KEY (CARRIER_ID) REFERENCES DIM_CARRIER(CARRIER_ID);&#xA;&#xA;ALTER TABLE FACT_FLIGHT &#xA;    ADD CONSTRAINT FK_FACT_ORIGIN FOREIGN KEY (ORIGIN_AIRPORT_ID) REFERENCES DIM_AIRPORT(AIRPORT_ID);&#xA;&#xA;ALTER TABLE FACT_FLIGHT &#xA;    ADD CONSTRAINT FK_FACT_DEST FOREIGN KEY (DEST_AIRPORT_ID) REFERENCES DIM_AIRPORT(AIRPORT_ID);&#xA;&#xA;ALTER TABLE FACT_FLIGHT &#xA;    ADD CONSTRAINT FK_FACT_CANCEL FOREIGN KEY (CANCELLATION_ID) REFERENCES DIM_CANCELLATION(CANCELLATION_ID);&#xA;&#xA;ALTER TABLE FACT_FLIGHT &#xA;    ADD CONSTRAINT FK_FACT_TIME FOREIGN KEY (DEP_TIME_ID) REFERENCES DIM_TIME(TIME_ID);&#xA;GO" />
+              SQLTask:SqlStatementSource="USE Flight_DW;&#xA;GO&#xA;&#xA;-- 1. DIM_CARRIER&#xA;CREATE TABLE DIM_CARRIER (&#xA;    CARRIER_ID INT IDENTITY(1,1) PRIMARY KEY,&#xA;    CARRIER_CODE NVARCHAR(50) NOT NULL UNIQUE&#xA;);&#xA;&#xA;-- 2. DIM_AIRPORT&#xA;CREATE TABLE DIM_AIRPORT (&#xA;    AIRPORT_ID INT IDENTITY(1,1) PRIMARY KEY,&#xA;    AIRPORT_CODE NVARCHAR(50) NOT NULL UNIQUE,&#xA;    CITY_NAME NVARCHAR(100) NULL,&#xA;    STATE_CODE NVARCHAR(2) NULL,&#xA;    STATE_NAME NVARCHAR(100) NULL&#xA;);&#xA;&#xA;-- 3. DIM_CANCELLATION&#xA;CREATE TABLE DIM_CANCELLATION (&#xA;    CANCELLATION_ID INT IDENTITY(1,1) PRIMARY KEY,&#xA;    CANCELLATION_CODE NVARCHAR(50) NOT NULL UNIQUE,&#xA;    CANCELLATION_REASON NVARCHAR(100) NULL&#xA;);&#xA;&#xA;-- 4. DIM_TIME&#xA;CREATE TABLE DIM_TIME (&#xA;    TIME_ID INT IDENTITY(1,1) PRIMARY KEY,&#xA;    CRS_TIME INT NOT NULL UNIQUE,&#xA;    HOUR_NUM INT NULL,&#xA;    TIME_OF_DAY NVARCHAR(50) NULL&#xA;);&#xA;&#xA;-- 5. DIM_DATE&#xA;CREATE TABLE DIM_DATE (&#xA;    DATE_ID INT IDENTITY(1,1) PRIMARY KEY,&#xA;    FL_DATE DATE NOT NULL UNIQUE,&#xA;    YEAR_NUM INT NULL,&#xA;    QUARTER_NUM INT NULL,&#xA;    MONTH_NUM INT NULL,&#xA;    DAY_NUM INT NULL&#xA;);&#xA;&#xA;-- 6. FACT_FLIGHT&#xA;CREATE TABLE FACT_FLIGHT (&#xA;    FLIGHT_ID INT IDENTITY(1,1) PRIMARY KEY,&#xA;    DATE_ID INT NULL,&#xA;    DEP_TIME_ID INT NULL,&#xA;    CARRIER_ID INT NULL,&#xA;    ORIGIN_AIRPORT_ID INT NULL,&#xA;    DEST_AIRPORT_ID INT NULL,&#xA;    CANCELLATION_ID INT NULL,&#xA;    CRS_DEP_TIME INT NULL,&#xA;    CRS_ARR_TIME INT NULL,&#xA;    DISTANCE FLOAT NULL,&#xA;    CANCELLED INT NULL,&#xA;    DEP_DELAY FLOAT NULL,&#xA;    ARR_DELAY FLOAT NULL,&#xA;    CARRIER_DELAY FLOAT NULL,&#xA;    WEATHER_DELAY FLOAT NULL,&#xA;    NAS_DELAY FLOAT NULL,&#xA;    SECURITY_DELAY FLOAT NULL,&#xA;    LATE_AIRCRAFT_DELAY FLOAT NULL&#xA;);&#xA;&#xA;-- Enforce all six Fact-to-Dimension relationships on every full refresh.&#xA;ALTER TABLE FACT_FLIGHT &#xA;    ADD CONSTRAINT FK_FACT_DATE FOREIGN KEY (DATE_ID) REFERENCES DIM_DATE(DATE_ID);&#xA;&#xA;ALTER TABLE FACT_FLIGHT &#xA;    ADD CONSTRAINT FK_FACT_CARRIER FOREIGN KEY (CARRIER_ID) REFERENCES DIM_CARRIER(CARRIER_ID);&#xA;&#xA;ALTER TABLE FACT_FLIGHT &#xA;    ADD CONSTRAINT FK_FACT_ORIGIN FOREIGN KEY (ORIGIN_AIRPORT_ID) REFERENCES DIM_AIRPORT(AIRPORT_ID);&#xA;&#xA;ALTER TABLE FACT_FLIGHT &#xA;    ADD CONSTRAINT FK_FACT_DEST FOREIGN KEY (DEST_AIRPORT_ID) REFERENCES DIM_AIRPORT(AIRPORT_ID);&#xA;&#xA;ALTER TABLE FACT_FLIGHT &#xA;    ADD CONSTRAINT FK_FACT_CANCEL FOREIGN KEY (CANCELLATION_ID) REFERENCES DIM_CANCELLATION(CANCELLATION_ID);&#xA;&#xA;ALTER TABLE FACT_FLIGHT &#xA;    ADD CONSTRAINT FK_FACT_TIME FOREIGN KEY (DEP_TIME_ID) REFERENCES DIM_TIME(TIME_ID);&#xA;&#xA;-- Enforce data integrity checks and composite FK index on FACT_FLIGHT&#xA;ALTER TABLE FACT_FLIGHT &#xA;    ADD CONSTRAINT CK_FACT_CANCELLED CHECK (CANCELLED IN (0, 1));&#xA;ALTER TABLE FACT_FLIGHT &#xA;    ADD CONSTRAINT CK_FACT_DISTANCE CHECK (DISTANCE &gt; 0);&#xA;ALTER TABLE FACT_FLIGHT &#xA;    ADD CONSTRAINT CK_FACT_DELAYS CHECK (&#xA;        (CARRIER_DELAY IS NULL OR CARRIER_DELAY &gt;= 0) AND&#xA;        (WEATHER_DELAY IS NULL OR WEATHER_DELAY &gt;= 0) AND&#xA;        (NAS_DELAY IS NULL OR NAS_DELAY &gt;= 0) AND&#xA;        (SECURITY_DELAY IS NULL OR SECURITY_DELAY &gt;= 0) AND&#xA;        (LATE_AIRCRAFT_DELAY IS NULL OR LATE_AIRCRAFT_DELAY &gt;= 0)&#xA;    );&#xA;CREATE NONCLUSTERED INDEX IX_FACT_FLIGHT_KEYS&#xA;    ON FACT_FLIGHT (DATE_ID, CARRIER_ID, ORIGIN_AIRPORT_ID, DEST_AIRPORT_ID, DEP_TIME_ID);&#xA;&#xA;-- Re-grant SSAS service account read permissions after full refresh&#xA;IF SUSER_ID(N'NT SERVICE\MSSQLServerOLAPService') IS NOT NULL&#xA;BEGIN&#xA;    IF DATABASE_PRINCIPAL_ID(N'NT SERVICE\MSSQLServerOLAPService') IS NULL&#xA;       AND (IS_ROLEMEMBER('db_owner') = 1 OR IS_ROLEMEMBER('db_securityadmin') = 1 OR IS_SRVROLEMEMBER('sysadmin') = 1)&#xA;    BEGIN&#xA;        CREATE USER [NT SERVICE\MSSQLServerOLAPService] FOR LOGIN [NT SERVICE\MSSQLServerOLAPService];&#xA;    END;&#xA;&#xA;    IF DATABASE_PRINCIPAL_ID(N'NT SERVICE\MSSQLServerOLAPService') IS NOT NULL&#xA;    BEGIN&#xA;        GRANT SELECT ON dbo.DIM_CARRIER TO [NT SERVICE\MSSQLServerOLAPService];&#xA;        GRANT SELECT ON dbo.DIM_AIRPORT TO [NT SERVICE\MSSQLServerOLAPService];&#xA;        GRANT SELECT ON dbo.DIM_CANCELLATION TO [NT SERVICE\MSSQLServerOLAPService];&#xA;        GRANT SELECT ON dbo.DIM_TIME TO [NT SERVICE\MSSQLServerOLAPService];&#xA;        GRANT SELECT ON dbo.DIM_DATE TO [NT SERVICE\MSSQLServerOLAPService];&#xA;        GRANT SELECT ON dbo.FACT_FLIGHT TO [NT SERVICE\MSSQLServerOLAPService];&#xA;    END;&#xA;END;&#xA;GO" />
           </DTS:ObjectData>
         </DTS:Executable>
         <DTS:Executable
@@ -315,14 +362,14 @@
                       <inputColumns>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion.Inputs[Data Conversion Input].Columns[origin]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="origin"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].Columns[origin]" />
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion.Inputs[Data Conversion Input].Columns[origin_city_name]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="origin_city_name"
@@ -440,7 +487,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].Columns[origin]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -462,7 +509,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].Columns[origin_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -487,109 +534,109 @@
                         isUsed="True">
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[fl_date]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="fl_date" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[crs_dep_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="crs_dep_time" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[crs_arr_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="crs_arr_time" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[op_unique_carrier]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="op_unique_carrier" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[origin]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="origin" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[origin_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="origin_city_name" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dest]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dest" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dest_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dest_city_name" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[distance]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="distance" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[cancelled]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="cancelled" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[cancellation_code]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="cancellation_code" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dep_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dep_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[arr_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="arr_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[carrier_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="carrier_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[weather_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="weather_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[nas_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="nas_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[security_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="security_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[late_aircraft_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="late_aircraft_delay" />
@@ -602,7 +649,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="text"
                           description="Flat File Source Error Output Column"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
@@ -703,14 +750,28 @@
                           cachedName="AIRPORT_CODE"
                           cachedSortKeyPosition="1"
                           externalMetadataColumnId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[AIRPORT_CODE]"
-                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort.Outputs[Sort Output].Columns[AIRPORT_CODE]" />
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Outputs[Merge Join Output].Columns[AIRPORT_CODE]" />
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\OLE DB Destination.Inputs[OLE DB Destination Input].Columns[CITY_NAME]"
                           cachedDataType="wstr"
                           cachedLength="100"
                           cachedName="CITY_NAME"
                           externalMetadataColumnId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[CITY_NAME]"
-                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort.Outputs[Sort Output].Columns[CITY_NAME]" />
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Outputs[Merge Join Output].Columns[CITY_NAME]" />
+                        <inputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\OLE DB Destination.Inputs[OLE DB Destination Input].Columns[STATE_CODE]"
+                          cachedDataType="wstr"
+                          cachedLength="2"
+                          cachedName="STATE_CODE"
+                          externalMetadataColumnId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[STATE_CODE]"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Outputs[Merge Join Output].Columns[STATE_CODE]" />
+                        <inputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\OLE DB Destination.Inputs[OLE DB Destination Input].Columns[STATE_NAME]"
+                          cachedDataType="wstr"
+                          cachedLength="100"
+                          cachedName="STATE_NAME"
+                          externalMetadataColumnId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[STATE_NAME]"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Outputs[Merge Join Output].Columns[STATE_NAME]" />
                       </inputColumns>
                       <externalMetadataColumns
                         isUsed="True">
@@ -728,6 +789,16 @@
                           dataType="wstr"
                           length="100"
                           name="CITY_NAME" />
+                        <externalMetadataColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[STATE_CODE]"
+                          dataType="wstr"
+                          length="2"
+                          name="STATE_CODE" />
+                        <externalMetadataColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[STATE_NAME]"
+                          dataType="wstr"
+                          length="100"
+                          name="STATE_NAME" />
                       </externalMetadataColumns>
                     </input>
                   </inputs>
@@ -890,7 +961,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].Columns[dest]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -912,7 +983,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].Columns[dest_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -937,109 +1008,109 @@
                         isUsed="True">
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[fl_date]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="fl_date" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[crs_dep_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="crs_dep_time" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[crs_arr_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="crs_arr_time" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[op_unique_carrier]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="op_unique_carrier" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[origin]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="origin" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[origin_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="origin_city_name" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[dest]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dest" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[dest_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dest_city_name" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[distance]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="distance" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[cancelled]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="cancelled" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[cancellation_code]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="cancellation_code" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[dep_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dep_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[arr_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="arr_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[carrier_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="carrier_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[weather_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="weather_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[nas_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="nas_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[security_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="security_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].ExternalColumns[late_aircraft_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="late_aircraft_delay" />
@@ -1052,7 +1123,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="text"
                           description="Flat File Source Error Output Column"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
@@ -1088,14 +1159,14 @@
                       <inputColumns>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Destination.Inputs[Data Conversion Input].Columns[dest]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="dest"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Destination.Outputs[Flat File Source Output].Columns[dest]" />
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Destination.Inputs[Data Conversion Input].Columns[dest_city_name]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="dest_city_name"
@@ -1284,6 +1355,538 @@
                     </output>
                   </outputs>
                 </component>
+                <component
+                  refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States"
+                  componentClassID="Microsoft.FlatFileSource"
+                  contactInfo="Flat File Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;1"
+                  description="Flat File Source"
+                  localeId="1033"
+                  name="Flat File Source Airport States"
+                  usesDispositions="true"
+                  version="1">
+                  <properties>
+                    <property
+                      dataType="System.Boolean"
+                      description="Specifies whether zero-length columns are treated as null."
+                      name="RetainNulls">false</property>
+                    <property
+                      dataType="System.String"
+                      description="Specifies the name of an output column containing the file name. If no name is specified, no output column containing the file name will be generated."
+                      name="FileNameColumnName" />
+                  </properties>
+                  <connections>
+                    <connection
+                      refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Connections[FlatFileConnection]"
+                      connectionManagerID="Package.ConnectionManagers[FlatFile_AirportStates]"
+                      connectionManagerRefId="Package.ConnectionManagers[FlatFile_AirportStates]"
+                      name="FlatFileConnection" />
+                  </connections>
+                  <outputs>
+                    <output
+                      refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output]"
+                      name="Flat File Source Output">
+                      <outputColumns>
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].Columns[AIRPORT_CODE]"
+                          codePage="65001"
+                          dataType="str"
+                          errorOrTruncationOperation="Conversion"
+                          errorRowDisposition="FailComponent"
+                          externalMetadataColumnId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].ExternalColumns[AIRPORT_CODE]"
+                          length="50"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].Columns[AIRPORT_CODE]"
+                          name="AIRPORT_CODE"
+                          truncationRowDisposition="FailComponent">
+                          <properties>
+                            <property
+                              dataType="System.Boolean"
+                              name="FastParse">false</property>
+                            <property
+                              dataType="System.Boolean"
+                              name="UseBinaryFormat">false</property>
+                          </properties>
+                        </outputColumn>
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].Columns[STATE_CODE]"
+                          codePage="65001"
+                          dataType="str"
+                          errorOrTruncationOperation="Conversion"
+                          errorRowDisposition="FailComponent"
+                          externalMetadataColumnId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].ExternalColumns[STATE_CODE]"
+                          length="2"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].Columns[STATE_CODE]"
+                          name="STATE_CODE"
+                          truncationRowDisposition="FailComponent">
+                          <properties>
+                            <property
+                              dataType="System.Boolean"
+                              name="FastParse">false</property>
+                            <property
+                              dataType="System.Boolean"
+                              name="UseBinaryFormat">false</property>
+                          </properties>
+                        </outputColumn>
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].Columns[STATE_NAME]"
+                          codePage="65001"
+                          dataType="str"
+                          errorOrTruncationOperation="Conversion"
+                          errorRowDisposition="FailComponent"
+                          externalMetadataColumnId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].ExternalColumns[STATE_NAME]"
+                          length="100"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].Columns[STATE_NAME]"
+                          name="STATE_NAME"
+                          truncationRowDisposition="FailComponent">
+                          <properties>
+                            <property
+                              dataType="System.Boolean"
+                              name="FastParse">false</property>
+                            <property
+                              dataType="System.Boolean"
+                              name="UseBinaryFormat">false</property>
+                          </properties>
+                        </outputColumn>
+                      </outputColumns>
+                      <externalMetadataColumns
+                        isUsed="True">
+                        <externalMetadataColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].ExternalColumns[AIRPORT_CODE]"
+                          codePage="65001"
+                          dataType="str"
+                          length="50"
+                          name="AIRPORT_CODE" />
+                        <externalMetadataColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].ExternalColumns[STATE_CODE]"
+                          codePage="65001"
+                          dataType="str"
+                          length="2"
+                          name="STATE_CODE" />
+                        <externalMetadataColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].ExternalColumns[STATE_NAME]"
+                          codePage="65001"
+                          dataType="str"
+                          length="100"
+                          name="STATE_NAME" />
+                      </externalMetadataColumns>
+                    </output>
+                    <output
+                      refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Error Output]"
+                      isErrorOut="true"
+                      name="Flat File Source Error Output">
+                      <outputColumns>
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
+                          codePage="65001"
+                          dataType="text"
+                          description="Flat File Source Error Output Column"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
+                          name="Flat File Source Error Output Column" />
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Error Output].Columns[ErrorCode]"
+                          dataType="i4"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Error Output].Columns[ErrorCode]"
+                          name="ErrorCode"
+                          specialFlags="1" />
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Error Output].Columns[ErrorColumn]"
+                          dataType="i4"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Error Output].Columns[ErrorColumn]"
+                          name="ErrorColumn"
+                          specialFlags="2" />
+                      </outputColumns>
+                      <externalMetadataColumns />
+                    </output>
+                  </outputs>
+                </component>
+                <component
+                  refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States"
+                  componentClassID="Microsoft.DataConvert"
+                  contactInfo="Data Conversion;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+                  description="Data Conversion"
+                  name="Data Conversion Airport States"
+                  usesDispositions="true">
+                  <inputs>
+                    <input
+                      refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Inputs[Data Conversion Input]"
+                      name="Data Conversion Input">
+                      <inputColumns>
+                        <inputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Inputs[Data Conversion Input].Columns[AIRPORT_CODE]"
+                          cachedCodepage="65001"
+                          cachedDataType="str"
+                          cachedLength="50"
+                          cachedName="AIRPORT_CODE"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].Columns[AIRPORT_CODE]" />
+                        <inputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Inputs[Data Conversion Input].Columns[STATE_CODE]"
+                          cachedCodepage="65001"
+                          cachedDataType="str"
+                          cachedLength="2"
+                          cachedName="STATE_CODE"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].Columns[STATE_CODE]" />
+                        <inputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Inputs[Data Conversion Input].Columns[STATE_NAME]"
+                          cachedCodepage="65001"
+                          cachedDataType="str"
+                          cachedLength="100"
+                          cachedName="STATE_NAME"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].Columns[STATE_NAME]" />
+                      </inputColumns>
+                      <externalMetadataColumns />
+                    </input>
+                  </inputs>
+                  <outputs>
+                    <output
+                      refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Output]"
+                      exclusionGroup="1"
+                      name="Data Conversion Output"
+                      synchronousInputId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Inputs[Data Conversion Input]">
+                      <outputColumns>
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Output].Columns[STATE_AIRPORT_CODE]"
+                          dataType="wstr"
+                          errorOrTruncationOperation="Conversion"
+                          errorRowDisposition="FailComponent"
+                          length="50"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Output].Columns[STATE_AIRPORT_CODE]"
+                          name="STATE_AIRPORT_CODE"
+                          truncationRowDisposition="FailComponent">
+                          <properties>
+                            <property
+                              containsID="true"
+                              dataType="System.Int32"
+                              name="SourceInputColumnLineageID">#{Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].Columns[AIRPORT_CODE]}</property>
+                            <property
+                              dataType="System.Boolean"
+                              name="FastParse">false</property>
+                          </properties>
+                        </outputColumn>
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Output].Columns[STATE_CODE]"
+                          dataType="wstr"
+                          errorOrTruncationOperation="Conversion"
+                          errorRowDisposition="FailComponent"
+                          length="2"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Output].Columns[STATE_CODE]"
+                          name="STATE_CODE"
+                          truncationRowDisposition="FailComponent">
+                          <properties>
+                            <property
+                              containsID="true"
+                              dataType="System.Int32"
+                              name="SourceInputColumnLineageID">#{Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].Columns[STATE_CODE]}</property>
+                            <property
+                              dataType="System.Boolean"
+                              name="FastParse">false</property>
+                          </properties>
+                        </outputColumn>
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Output].Columns[STATE_NAME]"
+                          dataType="wstr"
+                          errorOrTruncationOperation="Conversion"
+                          errorRowDisposition="FailComponent"
+                          length="100"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Output].Columns[STATE_NAME]"
+                          name="STATE_NAME"
+                          truncationRowDisposition="FailComponent">
+                          <properties>
+                            <property
+                              containsID="true"
+                              dataType="System.Int32"
+                              name="SourceInputColumnLineageID">#{Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output].Columns[STATE_NAME]}</property>
+                            <property
+                              dataType="System.Boolean"
+                              name="FastParse">false</property>
+                          </properties>
+                        </outputColumn>
+                      </outputColumns>
+                      <externalMetadataColumns />
+                    </output>
+                    <output
+                      refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Error Output]"
+                      exclusionGroup="1"
+                      isErrorOut="true"
+                      name="Data Conversion Error Output"
+                      synchronousInputId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Inputs[Data Conversion Input]">
+                      <outputColumns>
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Error Output].Columns[ErrorCode]"
+                          dataType="i4"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Error Output].Columns[ErrorCode]"
+                          name="ErrorCode"
+                          specialFlags="1" />
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Error Output].Columns[ErrorColumn]"
+                          dataType="i4"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Error Output].Columns[ErrorColumn]"
+                          name="ErrorColumn"
+                          specialFlags="2" />
+                      </outputColumns>
+                      <externalMetadataColumns />
+                    </output>
+                  </outputs>
+                </component>
+                <component
+                  refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States"
+                  componentClassID="Microsoft.Sort"
+                  contactInfo="Sort;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;1"
+                  description="Sort airport states lookup file by AIRPORT_CODE."
+                  name="Sort Airport States"
+                  version="1">
+                  <properties>
+                    <property
+                      dataType="System.Boolean"
+                      name="EliminateDuplicates">true</property>
+                    <property
+                      dataType="System.Int32"
+                      expressionType="Notify"
+                      name="MaximumThreads">-1</property>
+                  </properties>
+                  <inputs>
+                    <input
+                      refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States.Inputs[Sort Input]"
+                      name="Sort Input">
+                      <inputColumns>
+                        <inputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States.Inputs[Sort Input].Columns[STATE_AIRPORT_CODE]"
+                          cachedDataType="wstr"
+                          cachedLength="50"
+                          cachedName="STATE_AIRPORT_CODE"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Output].Columns[STATE_AIRPORT_CODE]">
+                          <properties>
+                            <property
+                              dataType="System.Int32"
+                              name="NewComparisonFlags">0</property>
+                            <property
+                              dataType="System.Int32"
+                              name="NewSortKeyPosition">1</property>
+                          </properties>
+                        </inputColumn>
+                        <inputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States.Inputs[Sort Input].Columns[STATE_CODE]"
+                          cachedDataType="wstr"
+                          cachedLength="2"
+                          cachedName="STATE_CODE"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Output].Columns[STATE_CODE]">
+                          <properties>
+                            <property
+                              dataType="System.Int32"
+                              name="NewComparisonFlags">0</property>
+                            <property
+                              dataType="System.Int32"
+                              name="NewSortKeyPosition">0</property>
+                          </properties>
+                        </inputColumn>
+                        <inputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States.Inputs[Sort Input].Columns[STATE_NAME]"
+                          cachedDataType="wstr"
+                          cachedLength="100"
+                          cachedName="STATE_NAME"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Output].Columns[STATE_NAME]">
+                          <properties>
+                            <property
+                              dataType="System.Int32"
+                              name="NewComparisonFlags">0</property>
+                            <property
+                              dataType="System.Int32"
+                              name="NewSortKeyPosition">0</property>
+                          </properties>
+                        </inputColumn>
+                      </inputColumns>
+                      <externalMetadataColumns />
+                    </input>
+                  </inputs>
+                  <outputs>
+                    <output
+                      refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States.Outputs[Sort Output]"
+                      isSorted="true"
+                      name="Sort Output">
+                      <outputColumns>
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States.Outputs[Sort Output].Columns[STATE_AIRPORT_CODE]"
+                          dataType="wstr"
+                          length="50"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States.Outputs[Sort Output].Columns[STATE_AIRPORT_CODE]"
+                          name="STATE_AIRPORT_CODE"
+                          sortKeyPosition="1">
+                          <properties>
+                            <property
+                              containsID="true"
+                              dataType="System.Int32"
+                              name="SortColumnId">#{Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Output].Columns[STATE_AIRPORT_CODE]}</property>
+                          </properties>
+                        </outputColumn>
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States.Outputs[Sort Output].Columns[STATE_CODE]"
+                          dataType="wstr"
+                          length="2"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States.Outputs[Sort Output].Columns[STATE_CODE]"
+                          name="STATE_CODE">
+                          <properties>
+                            <property
+                              containsID="true"
+                              dataType="System.Int32"
+                              name="SortColumnId">#{Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Output].Columns[STATE_CODE]}</property>
+                          </properties>
+                        </outputColumn>
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States.Outputs[Sort Output].Columns[STATE_NAME]"
+                          dataType="wstr"
+                          length="100"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States.Outputs[Sort Output].Columns[STATE_NAME]"
+                          name="STATE_NAME">
+                          <properties>
+                            <property
+                              containsID="true"
+                              dataType="System.Int32"
+                              name="SortColumnId">#{Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Output].Columns[STATE_NAME]}</property>
+                          </properties>
+                        </outputColumn>
+                      </outputColumns>
+                      <externalMetadataColumns />
+                    </output>
+                  </outputs>
+                </component>
+                <component
+                  refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States"
+                  componentClassID="Microsoft.MergeJoin"
+                  contactInfo="Merge Join;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;1"
+                  description="Join unique airports with state metadata from reference/airport_states.csv."
+                  name="Merge Join Airport States"
+                  version="1">
+                  <properties>
+                    <property
+                      dataType="System.Int32"
+                      description="Specifies the type of join to perform."
+                      name="JoinType"
+                      typeConverter="JoinType">1</property>
+                    <property
+                      dataType="System.Int32"
+                      description="Specifies the number of columns in the ordering key."
+                      name="NumKeyColumns">1</property>
+                    <property
+                      dataType="System.Boolean"
+                      description="Indicates whether the null values are treated as equal values."
+                      name="TreatNullsAsEqual">true</property>
+                    <property
+                      dataType="System.Int32"
+                      description="Indicates the requested maximum buffers per input before blocking."
+                      name="MaxBuffersPerInput">5</property>
+                  </properties>
+                  <inputs>
+                    <input
+                      refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Inputs[Merge Join Left Input]"
+                      hasSideEffects="true"
+                      name="Merge Join Left Input">
+                      <inputColumns>
+                        <inputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Inputs[Merge Join Left Input].Columns[AIRPORT_CODE]"
+                          cachedDataType="wstr"
+                          cachedLength="50"
+                          cachedName="AIRPORT_CODE"
+                          cachedSortKeyPosition="1"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort.Outputs[Sort Output].Columns[AIRPORT_CODE]" />
+                        <inputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Inputs[Merge Join Left Input].Columns[CITY_NAME]"
+                          cachedDataType="wstr"
+                          cachedLength="100"
+                          cachedName="CITY_NAME"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort.Outputs[Sort Output].Columns[CITY_NAME]" />
+                      </inputColumns>
+                      <externalMetadataColumns />
+                    </input>
+                    <input
+                      refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Inputs[Merge Join Right Input]"
+                      hasSideEffects="true"
+                      name="Merge Join Right Input">
+                      <inputColumns>
+                        <inputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Inputs[Merge Join Right Input].Columns[STATE_AIRPORT_CODE]"
+                          cachedDataType="wstr"
+                          cachedLength="50"
+                          cachedName="STATE_AIRPORT_CODE"
+                          cachedSortKeyPosition="1"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States.Outputs[Sort Output].Columns[STATE_AIRPORT_CODE]" />
+                        <inputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Inputs[Merge Join Right Input].Columns[STATE_CODE]"
+                          cachedDataType="wstr"
+                          cachedLength="2"
+                          cachedName="STATE_CODE"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States.Outputs[Sort Output].Columns[STATE_CODE]" />
+                        <inputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Inputs[Merge Join Right Input].Columns[STATE_NAME]"
+                          cachedDataType="wstr"
+                          cachedLength="100"
+                          cachedName="STATE_NAME"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States.Outputs[Sort Output].Columns[STATE_NAME]" />
+                      </inputColumns>
+                      <externalMetadataColumns />
+                    </input>
+                  </inputs>
+                  <outputs>
+                    <output
+                      refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Outputs[Merge Join Output]"
+                      isSorted="true"
+                      name="Merge Join Output">
+                      <outputColumns>
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Outputs[Merge Join Output].Columns[AIRPORT_CODE]"
+                          dataType="wstr"
+                          length="50"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Outputs[Merge Join Output].Columns[AIRPORT_CODE]"
+                          name="AIRPORT_CODE"
+                          sortKeyPosition="1">
+                          <properties>
+                            <property
+                              containsID="true"
+                              dataType="System.Int32"
+                              name="InputColumnID">#{Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Inputs[Merge Join Left Input].Columns[AIRPORT_CODE]}</property>
+                          </properties>
+                        </outputColumn>
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Outputs[Merge Join Output].Columns[CITY_NAME]"
+                          dataType="wstr"
+                          length="100"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Outputs[Merge Join Output].Columns[CITY_NAME]"
+                          name="CITY_NAME">
+                          <properties>
+                            <property
+                              containsID="true"
+                              dataType="System.Int32"
+                              name="InputColumnID">#{Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Inputs[Merge Join Left Input].Columns[CITY_NAME]}</property>
+                          </properties>
+                        </outputColumn>
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Outputs[Merge Join Output].Columns[STATE_CODE]"
+                          dataType="wstr"
+                          length="2"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Outputs[Merge Join Output].Columns[STATE_CODE]"
+                          name="STATE_CODE">
+                          <properties>
+                            <property
+                              containsID="true"
+                              dataType="System.Int32"
+                              name="InputColumnID">#{Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Inputs[Merge Join Right Input].Columns[STATE_CODE]}</property>
+                          </properties>
+                        </outputColumn>
+                        <outputColumn
+                          refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Outputs[Merge Join Output].Columns[STATE_NAME]"
+                          dataType="wstr"
+                          length="100"
+                          lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Outputs[Merge Join Output].Columns[STATE_NAME]"
+                          name="STATE_NAME">
+                          <properties>
+                            <property
+                              containsID="true"
+                              dataType="System.Int32"
+                              name="InputColumnID">#{Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Inputs[Merge Join Right Input].Columns[STATE_NAME]}</property>
+                          </properties>
+                        </outputColumn>
+                      </outputColumns>
+                      <externalMetadataColumns />
+                    </output>
+                  </outputs>
+                </component>
               </components>
               <paths>
                 <path
@@ -1296,11 +1899,6 @@
                   endId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion.Inputs[Data Conversion Input]"
                   name="Flat File Source Output"
                   startId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source.Outputs[Flat File Source Output]" />
-                <path
-                  refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT.Paths[Sort Output]"
-                  endId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\OLE DB Destination.Inputs[OLE DB Destination Input]"
-                  name="Sort Output"
-                  startId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort.Outputs[Sort Output]" />
                 <path
                   refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT.Paths[Destination Source Output]"
                   endId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Destination.Inputs[Data Conversion Input]"
@@ -1316,6 +1914,31 @@
                   endId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort.Inputs[Sort Input]"
                   name="All Airports Output"
                   startId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Union All Airports.Outputs[Union All Output 1]" />
+                <path
+                  refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT.Paths[Sort Output]"
+                  endId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Inputs[Merge Join Left Input]"
+                  name="Sort Output"
+                  startId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort.Outputs[Sort Output]" />
+                <path
+                  refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT.Paths[Airport States Source Output]"
+                  endId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Inputs[Data Conversion Input]"
+                  name="Airport States Source Output"
+                  startId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States.Outputs[Flat File Source Output]" />
+                <path
+                  refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT.Paths[Airport States Conversion Output]"
+                  endId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States.Inputs[Sort Input]"
+                  name="Airport States Conversion Output"
+                  startId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States.Outputs[Data Conversion Output]" />
+                <path
+                  refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT.Paths[Sort Airport States Output]"
+                  endId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Inputs[Merge Join Right Input]"
+                  name="Sort Airport States Output"
+                  startId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States.Outputs[Sort Output]" />
+                <path
+                  refId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT.Paths[Merge Join Airport States Output]"
+                  endId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\OLE DB Destination.Inputs[OLE DB Destination Input]"
+                  name="Merge Join Airport States Output"
+                  startId="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States.Outputs[Merge Join Output]" />
               </paths>
             </pipeline>
           </DTS:ObjectData>
@@ -1349,7 +1972,7 @@
                       <inputColumns>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Data Conversion.Inputs[Data Conversion Input].Columns[cancellation_code]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="cancellation_code"
@@ -1455,7 +2078,7 @@
                       <inputColumns>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Derived Column.Inputs[Derived Column Input].Columns[cancellation_code]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="cancellation_code"
@@ -1556,7 +2179,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].Columns[cancellation_code]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -1581,109 +2204,109 @@
                         isUsed="True">
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[fl_date]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="fl_date" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[crs_dep_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="crs_dep_time" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[crs_arr_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="crs_arr_time" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[op_unique_carrier]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="op_unique_carrier" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[origin]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="origin" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[origin_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="origin_city_name" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dest]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dest" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dest_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dest_city_name" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[distance]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="distance" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[cancelled]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="cancelled" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[cancellation_code]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="cancellation_code" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dep_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dep_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[arr_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="arr_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[carrier_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="carrier_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[weather_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="weather_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[nas_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="nas_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[security_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="security_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[late_aircraft_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="late_aircraft_delay" />
@@ -1696,7 +2319,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="text"
                           description="Flat File Source Error Output Column"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Flat File Source.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
@@ -1874,7 +2497,7 @@
                       <inputColumns>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Sort.Inputs[Sort Input].Columns[cancellation_code]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="cancellation_code"
@@ -1953,7 +2576,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Sort.Outputs[Sort Output].Columns[cancellation_code]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CANCELLATION\Sort.Outputs[Sort Output].Columns[cancellation_code]"
@@ -2069,7 +2692,7 @@
                       <inputColumns>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Data Conversion.Inputs[Data Conversion Input].Columns[op_unique_carrier]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="op_unique_carrier"
@@ -2166,7 +2789,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[fl_date]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2188,7 +2811,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[crs_dep_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2210,7 +2833,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[crs_arr_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2232,7 +2855,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[op_unique_carrier]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2254,7 +2877,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[origin]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2276,7 +2899,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[origin_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2298,7 +2921,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[dest]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2320,7 +2943,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[dest_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2342,7 +2965,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[distance]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2364,7 +2987,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[cancelled]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2386,7 +3009,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[cancellation_code]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2408,7 +3031,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[dep_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2430,7 +3053,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[arr_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2452,7 +3075,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[carrier_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2474,7 +3097,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[weather_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2496,7 +3119,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[nas_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2518,7 +3141,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[security_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2540,7 +3163,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].Columns[late_aircraft_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -2565,109 +3188,109 @@
                         isUsed="True">
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[fl_date]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="fl_date" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[crs_dep_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="crs_dep_time" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[crs_arr_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="crs_arr_time" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[op_unique_carrier]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="op_unique_carrier" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[origin]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="origin" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[origin_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="origin_city_name" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dest]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dest" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dest_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dest_city_name" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[distance]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="distance" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[cancelled]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="cancelled" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[cancellation_code]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="cancellation_code" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dep_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dep_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[arr_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="arr_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[carrier_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="carrier_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[weather_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="weather_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[nas_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="nas_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[security_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="security_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[late_aircraft_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="late_aircraft_delay" />
@@ -2680,7 +3303,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="text"
                           description="Flat File Source Error Output Column"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Flat File Source.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
@@ -2846,7 +3469,7 @@
                       <inputColumns>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[fl_date]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="fl_date"
@@ -2864,7 +3487,7 @@
                         </inputColumn>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[crs_dep_time]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="crs_dep_time"
@@ -2882,7 +3505,7 @@
                         </inputColumn>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[crs_arr_time]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="crs_arr_time"
@@ -2900,7 +3523,7 @@
                         </inputColumn>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[op_unique_carrier]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="op_unique_carrier"
@@ -2918,7 +3541,7 @@
                         </inputColumn>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[origin]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="origin"
@@ -2936,7 +3559,7 @@
                         </inputColumn>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[origin_city_name]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="origin_city_name"
@@ -2954,7 +3577,7 @@
                         </inputColumn>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[dest]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="dest"
@@ -2972,7 +3595,7 @@
                         </inputColumn>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[dest_city_name]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="dest_city_name"
@@ -2990,7 +3613,7 @@
                         </inputColumn>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[distance]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="distance"
@@ -3008,7 +3631,7 @@
                         </inputColumn>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[cancelled]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="cancelled"
@@ -3026,7 +3649,7 @@
                         </inputColumn>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[cancellation_code]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="cancellation_code"
@@ -3044,7 +3667,7 @@
                         </inputColumn>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[dep_delay]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="dep_delay"
@@ -3062,7 +3685,7 @@
                         </inputColumn>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[arr_delay]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="arr_delay"
@@ -3080,7 +3703,7 @@
                         </inputColumn>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[carrier_delay]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="carrier_delay"
@@ -3098,7 +3721,7 @@
                         </inputColumn>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[weather_delay]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="weather_delay"
@@ -3116,7 +3739,7 @@
                         </inputColumn>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[nas_delay]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="nas_delay"
@@ -3134,7 +3757,7 @@
                         </inputColumn>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[security_delay]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="security_delay"
@@ -3152,7 +3775,7 @@
                         </inputColumn>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Inputs[Sort Input].Columns[late_aircraft_delay]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="late_aircraft_delay"
@@ -3197,7 +3820,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[fl_date]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[fl_date]"
@@ -3212,7 +3835,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[crs_dep_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[crs_dep_time]"
@@ -3227,7 +3850,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[crs_arr_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[crs_arr_time]"
@@ -3242,7 +3865,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[op_unique_carrier]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[op_unique_carrier]"
@@ -3258,7 +3881,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[origin]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[origin]"
@@ -3273,7 +3896,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[origin_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[origin_city_name]"
@@ -3288,7 +3911,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[dest]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[dest]"
@@ -3303,7 +3926,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[dest_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[dest_city_name]"
@@ -3318,7 +3941,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[distance]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[distance]"
@@ -3333,7 +3956,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[cancelled]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[cancelled]"
@@ -3348,7 +3971,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[cancellation_code]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[cancellation_code]"
@@ -3363,7 +3986,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[dep_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[dep_delay]"
@@ -3378,7 +4001,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[arr_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[arr_delay]"
@@ -3393,7 +4016,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[carrier_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[carrier_delay]"
@@ -3408,7 +4031,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[weather_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[weather_delay]"
@@ -3423,7 +4046,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[nas_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[nas_delay]"
@@ -3438,7 +4061,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[security_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[security_delay]"
@@ -3453,7 +4076,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[late_aircraft_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_CARRIER\Sort.Outputs[Sort Output].Columns[late_aircraft_delay]"
@@ -3536,7 +4159,7 @@
                       <inputColumns>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Derived Column.Inputs[Derived Column Input].Columns[fl_date]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="fl_date"
@@ -3724,7 +4347,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].Columns[fl_date]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -3749,109 +4372,109 @@
                         isUsed="True">
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[fl_date]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="fl_date" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[crs_dep_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="crs_dep_time" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[crs_arr_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="crs_arr_time" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[op_unique_carrier]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="op_unique_carrier" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[origin]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="origin" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[origin_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="origin_city_name" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dest]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dest" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dest_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dest_city_name" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[distance]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="distance" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[cancelled]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="cancelled" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[cancellation_code]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="cancellation_code" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dep_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dep_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[arr_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="arr_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[carrier_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="carrier_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[weather_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="weather_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[nas_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="nas_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[security_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="security_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[late_aircraft_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="late_aircraft_delay" />
@@ -3864,7 +4487,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="text"
                           description="Flat File Source Error Output Column"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Flat File Source.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
@@ -4070,7 +4693,7 @@
                       <inputColumns>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Sort.Inputs[Sort Input].Columns[fl_date]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="fl_date"
@@ -4178,7 +4801,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Sort.Outputs[Sort Output].Columns[fl_date]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_DATE\Sort.Outputs[Sort Output].Columns[fl_date]"
@@ -4313,7 +4936,7 @@
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Data Conversion.Inputs[Data Conversion Input].Columns[TIME_OF_DAY]"
                           cachedDataType="wstr"
-                          cachedLength="9"
+                          cachedLength="10"
                           cachedName="TIME_OF_DAY"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Derived Column.Outputs[Derived Column Output].Columns[TIME_OF_DAY]" />
                       </inputColumns>
@@ -4390,7 +5013,7 @@
                       <inputColumns>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Derived Column.Inputs[Derived Column Input].Columns[crs_dep_time]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="crs_dep_time"
@@ -4420,13 +5043,13 @@
                               containsID="true"
                               dataType="System.String"
                               description="Derived Column Expression"
-                              name="Expression">(DT_I4)((DT_I4)#{Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].Columns[crs_dep_time]} / 100)</property>
+                              name="Expression">(DT_I4)(((DT_I4)#{Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].Columns[crs_dep_time]} / 100) % 24)</property>
                             <property
                               containsID="true"
                               dataType="System.String"
                               description="Derived Column Friendly Expression"
                               expressionType="Notify"
-                              name="FriendlyExpression">(DT_I4)((DT_I4)crs_dep_time / 100)</property>
+                              name="FriendlyExpression">(DT_I4)(((DT_I4)crs_dep_time / 100) % 24)</property>
                           </properties>
                         </outputColumn>
                         <outputColumn
@@ -4434,7 +5057,7 @@
                           dataType="wstr"
                           errorOrTruncationOperation="Computation"
                           errorRowDisposition="FailComponent"
-                          length="9"
+                          length="10"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Derived Column.Outputs[Derived Column Output].Columns[TIME_OF_DAY]"
                           name="TIME_OF_DAY"
                           truncationRowDisposition="FailComponent">
@@ -4443,13 +5066,13 @@
                               containsID="true"
                               dataType="System.String"
                               description="Derived Column Expression"
-                              name="Expression">((DT_I4)#{Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].Columns[crs_dep_time]} / 100) &lt; 6 ? "Night" : (((DT_I4)#{Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].Columns[crs_dep_time]} / 100) &lt; 12 ? "Morning" : (((DT_I4)#{Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].Columns[crs_dep_time]} / 100) &lt; 18 ? "Afternoon" : "Evening"))</property>
+                              name="Expression">(DT_WSTR,10)(((((DT_I4)#{Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].Columns[crs_dep_time]} / 100) % 24) &gt;= 6 &amp;&amp; (((DT_I4)#{Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].Columns[crs_dep_time]} / 100) % 24) &lt;= 11) ? "Sáng" : (((((DT_I4)#{Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].Columns[crs_dep_time]} / 100) % 24) &gt;= 12 &amp;&amp; (((DT_I4)#{Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].Columns[crs_dep_time]} / 100) % 24) &lt;= 13) ? "Trưa" : (((((DT_I4)#{Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].Columns[crs_dep_time]} / 100) % 24) &gt;= 14 &amp;&amp; (((DT_I4)#{Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].Columns[crs_dep_time]} / 100) % 24) &lt;= 17) ? "Chiều" : "Tối")))</property>
                             <property
                               containsID="true"
                               dataType="System.String"
                               description="Derived Column Friendly Expression"
                               expressionType="Notify"
-                              name="FriendlyExpression">((DT_I4)crs_dep_time / 100) &lt; 6 ? "Night" : (((DT_I4)crs_dep_time / 100) &lt; 12 ? "Morning" : (((DT_I4)crs_dep_time / 100) &lt; 18 ? "Afternoon" : "Evening"))</property>
+                              name="FriendlyExpression">(DT_WSTR,10)(((((DT_I4)crs_dep_time / 100) % 24) &gt;= 6 &amp;&amp; (((DT_I4)crs_dep_time / 100) % 24) &lt;= 11) ? "Sáng" : (((((DT_I4)crs_dep_time / 100) % 24) &gt;= 12 &amp;&amp; (((DT_I4)crs_dep_time / 100) % 24) &lt;= 13) ? "Trưa" : (((((DT_I4)crs_dep_time / 100) % 24) &gt;= 14 &amp;&amp; (((DT_I4)crs_dep_time / 100) % 24) &lt;= 17) ? "Chiều" : "Tối")))</property>
                           </properties>
                         </outputColumn>
                       </outputColumns>
@@ -4513,7 +5136,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].Columns[crs_dep_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -4538,109 +5161,109 @@
                         isUsed="True">
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[fl_date]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="fl_date" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[crs_dep_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="crs_dep_time" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[crs_arr_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="crs_arr_time" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[op_unique_carrier]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="op_unique_carrier" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[origin]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="origin" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[origin_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="origin_city_name" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dest]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dest" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dest_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dest_city_name" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[distance]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="distance" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[cancelled]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="cancelled" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[cancellation_code]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="cancellation_code" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dep_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dep_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[arr_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="arr_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[carrier_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="carrier_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[weather_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="weather_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[nas_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="nas_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[security_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="security_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[late_aircraft_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="late_aircraft_delay" />
@@ -4653,7 +5276,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="text"
                           description="Flat File Source Error Output Column"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Flat File Source.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
@@ -4755,7 +5378,7 @@
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Sort.Outputs[Sort Output].Columns[HOUR_NUM]" />
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\OLE DB Destination.Inputs[OLE DB Destination Input].Columns[crs_dep_time]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="crs_dep_time"
@@ -4842,7 +5465,7 @@
                       <inputColumns>
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Sort.Inputs[Sort Input].Columns[crs_dep_time]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="crs_dep_time"
@@ -4877,7 +5500,7 @@
                         <inputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Sort.Inputs[Sort Input].Columns[TIME_OF_DAY]"
                           cachedDataType="wstr"
-                          cachedLength="9"
+                          cachedLength="10"
                           cachedName="TIME_OF_DAY"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Derived Column.Outputs[Derived Column Output].Columns[TIME_OF_DAY]">
                           <properties>
@@ -4920,7 +5543,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Sort.Outputs[Sort Output].Columns[crs_dep_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Sort.Outputs[Sort Output].Columns[crs_dep_time]"
@@ -4950,7 +5573,7 @@
                         <outputColumn
                           refId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Sort.Outputs[Sort Output].Columns[TIME_OF_DAY]"
                           dataType="wstr"
-                          length="9"
+                          length="10"
                           lineageId="Package\SEQ_Load_DIM\DFT_Load_DIM_TIME\Sort.Outputs[Sort Output].Columns[TIME_OF_DAY]"
                           name="TIME_OF_DAY">
                           <properties>
@@ -5108,42 +5731,42 @@
                       <inputColumns>
                         <inputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Data Conversion.Inputs[Data Conversion Input].Columns[op_unique_carrier]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="op_unique_carrier"
                           lineageId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[op_unique_carrier]" />
                         <inputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Data Conversion.Inputs[Data Conversion Input].Columns[cancellation_code]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="cancellation_code"
                           lineageId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[cancellation_code]" />
                         <inputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Data Conversion.Inputs[Data Conversion Input].Columns[origin]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="origin"
                           lineageId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[origin]" />
                         <inputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Data Conversion.Inputs[Data Conversion Input].Columns[dest]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="dest"
                           lineageId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[dest]" />
                         <inputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Data Conversion.Inputs[Data Conversion Input].Columns[fl_date]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="fl_date"
                           lineageId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[fl_date]" />
                         <inputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Data Conversion.Inputs[Data Conversion Input].Columns[crs_dep_time]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="crs_dep_time"
@@ -5326,77 +5949,77 @@
                       <inputColumns>
                         <inputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Derived Column.Inputs[Derived Column Input].Columns[dep_delay]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="dep_delay"
                           lineageId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[dep_delay]" />
                         <inputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Derived Column.Inputs[Derived Column Input].Columns[arr_delay]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="arr_delay"
                           lineageId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[arr_delay]" />
                         <inputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Derived Column.Inputs[Derived Column Input].Columns[crs_dep_time]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="crs_dep_time"
                           lineageId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[crs_dep_time]" />
                         <inputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Derived Column.Inputs[Derived Column Input].Columns[crs_arr_time]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="crs_arr_time"
                           lineageId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[crs_arr_time]" />
                         <inputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Derived Column.Inputs[Derived Column Input].Columns[distance]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="distance"
                           lineageId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[distance]" />
                         <inputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Derived Column.Inputs[Derived Column Input].Columns[cancelled]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="cancelled"
                           lineageId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[cancelled]" />
                         <inputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Derived Column.Inputs[Derived Column Input].Columns[carrier_delay]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="carrier_delay"
                           lineageId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[carrier_delay]" />
                         <inputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Derived Column.Inputs[Derived Column Input].Columns[weather_delay]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="weather_delay"
                           lineageId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[weather_delay]" />
                         <inputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Derived Column.Inputs[Derived Column Input].Columns[nas_delay]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="nas_delay"
                           lineageId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[nas_delay]" />
                         <inputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Derived Column.Inputs[Derived Column Input].Columns[security_delay]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="security_delay"
                           lineageId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[security_delay]" />
                         <inputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Derived Column.Inputs[Derived Column Input].Columns[late_aircraft_delay]"
-                          cachedCodepage="1252"
+                          cachedCodepage="65001"
                           cachedDataType="str"
                           cachedLength="50"
                           cachedName="late_aircraft_delay"
@@ -5716,7 +6339,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[fl_date]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -5738,7 +6361,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[crs_dep_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -5760,7 +6383,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[crs_arr_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -5782,7 +6405,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[op_unique_carrier]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -5804,7 +6427,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[origin]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -5826,7 +6449,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[origin_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -5848,7 +6471,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[dest]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -5870,7 +6493,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[dest_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -5892,7 +6515,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[distance]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -5914,7 +6537,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[cancelled]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -5936,7 +6559,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[cancellation_code]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -5958,7 +6581,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[dep_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -5980,7 +6603,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[arr_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -6002,7 +6625,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[carrier_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -6024,7 +6647,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[weather_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -6046,7 +6669,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[nas_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -6068,7 +6691,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[security_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -6090,7 +6713,7 @@
                         </outputColumn>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].Columns[late_aircraft_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           errorOrTruncationOperation="Conversion"
                           errorRowDisposition="FailComponent"
@@ -6115,109 +6738,109 @@
                         isUsed="True">
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[fl_date]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="fl_date" />
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[crs_dep_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="crs_dep_time" />
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[crs_arr_time]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="crs_arr_time" />
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[op_unique_carrier]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="op_unique_carrier" />
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[origin]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="origin" />
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[origin_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="origin_city_name" />
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dest]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dest" />
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dest_city_name]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dest_city_name" />
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[distance]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="distance" />
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[cancelled]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="cancelled" />
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[cancellation_code]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="cancellation_code" />
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[dep_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="dep_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[arr_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="arr_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[carrier_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="carrier_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[weather_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="weather_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[nas_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="nas_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[security_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="security_delay" />
                         <externalMetadataColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Output].ExternalColumns[late_aircraft_delay]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="str"
                           length="50"
                           name="late_aircraft_delay" />
@@ -6230,7 +6853,7 @@
                       <outputColumns>
                         <outputColumn
                           refId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
-                          codePage="1252"
+                          codePage="65001"
                           dataType="text"
                           description="Flat File Source Error Output Column"
                           lineageId="Package\SEQ_LOAD_FACT\DFT_Load_FACT_FLIGHT\Flat File Source.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
@@ -7552,7 +8175,7 @@ where [refTable].[CRS_TIME] = ?</property>
         <SQLTask:SqlTaskData
           xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask"
           SQLTask:Connection="{6B0EB960-A0A4-4407-B30A-D5C4728944F8}"
-          SQLTask:SqlStatementSource="SET NOCOUNT ON;&#xA;DECLARE @SourceRows INT;&#xA;SET @SourceRows = ?;&#xA;IF @SourceRows &lt;= 0&#xA;    THROW 51000, 'The CSV source is empty; the warehouse load is not valid.', 1;&#xA;IF (SELECT COUNT_BIG(*) FROM dbo.FACT_FLIGHT) &lt;&gt; @SourceRows&#xA;    THROW 51001, 'Fact row count does not match the CSV source row count.', 1;&#xA;IF EXISTS (SELECT 1 FROM dbo.FACT_FLIGHT WHERE DATE_ID IS NULL OR DEP_TIME_ID IS NULL OR CARRIER_ID IS NULL OR ORIGIN_AIRPORT_ID IS NULL OR DEST_AIRPORT_ID IS NULL OR CANCELLATION_ID IS NULL)&#xA;    THROW 51002, 'Fact contains a missing Dimension key.', 1;&#xA;IF (SELECT COUNT(*) FROM sys.foreign_keys WHERE parent_object_id = OBJECT_ID('dbo.FACT_FLIGHT') AND is_disabled = 0 AND is_not_trusted = 0) &lt;&gt; 6&#xA;    THROW 51003, 'All six enabled and trusted Fact foreign keys are required.', 1;&#xA;"
+          SQLTask:SqlStatementSource="SET NOCOUNT ON;&#xA;DECLARE @SourceRows INT;&#xA;SET @SourceRows = ?;&#xA;IF @SourceRows &lt;= 0&#xA;    THROW 51000, 'The CSV source is empty; the warehouse load is not valid.', 1;&#xA;IF (SELECT COUNT_BIG(*) FROM dbo.FACT_FLIGHT) &lt;&gt; @SourceRows&#xA;    THROW 51001, 'Fact row count does not match the CSV source row count.', 1;&#xA;IF EXISTS (SELECT 1 FROM dbo.FACT_FLIGHT WHERE DATE_ID IS NULL OR DEP_TIME_ID IS NULL OR CARRIER_ID IS NULL OR ORIGIN_AIRPORT_ID IS NULL OR DEST_AIRPORT_ID IS NULL OR CANCELLATION_ID IS NULL)&#xA;    THROW 51002, 'Fact contains a missing Dimension key.', 1;&#xA;IF (SELECT COUNT(*) FROM sys.foreign_keys WHERE parent_object_id = OBJECT_ID('dbo.FACT_FLIGHT') AND is_disabled = 0 AND is_not_trusted = 0) &lt;&gt; 6&#xA;    THROW 51003, 'All six enabled and trusted Fact foreign keys are required.', 1;&#xA;IF EXISTS (SELECT 1 FROM dbo.DIM_AIRPORT WHERE STATE_CODE IS NULL OR LEN(RTRIM(STATE_CODE)) &lt;&gt; 2 OR STATE_NAME IS NULL)&#xA;    THROW 51004, 'DIM_AIRPORT has missing or invalid STATE_CODE / STATE_NAME.', 1;&#xA;IF EXISTS (SELECT 1 FROM dbo.DIM_TIME WHERE HOUR_NUM IS NULL OR HOUR_NUM &lt; 0 OR HOUR_NUM &gt; 23 OR TIME_OF_DAY NOT IN (N'Sáng', N'Trưa', N'Chiều', N'Tối'))&#xA;    THROW 51005, 'DIM_TIME has out-of-range HOUR_NUM or non-standard TIME_OF_DAY.', 1;&#xA;"
           SQLTask:BypassPrepare="True">
           <SQLTask:ParameterBinding
             SQLTask:ParameterName="0"
@@ -7866,8 +8489,24 @@ where [refTable].[CRS_TIME] = ?</property>
           TopLeft="225,330" />
         <NodeLayout
           Size="230,44"
+          Id="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Flat File Source Airport States"
+          TopLeft="680,40" />
+        <NodeLayout
+          Size="230,44"
+          Id="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Data Conversion Airport States"
+          TopLeft="680,130" />
+        <NodeLayout
+          Size="230,44"
+          Id="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Sort Airport States"
+          TopLeft="680,240" />
+        <NodeLayout
+          Size="230,44"
+          Id="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\Merge Join Airport States"
+          TopLeft="420,420" />
+        <NodeLayout
+          Size="230,44"
           Id="Package\SEQ_Load_DIM\DFT_Load_DIM_AIRPORT\OLE DB Destination"
-          TopLeft="225,420" />
+          TopLeft="420,510" />
       </GraphLayout>
     </LayoutInfo>
   </TaskHost>
