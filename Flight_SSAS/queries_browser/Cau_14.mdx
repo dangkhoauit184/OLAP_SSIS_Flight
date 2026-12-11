@@ -1,0 +1,9 @@
+-- Cau_14. Hợp TOP 3 Carrier Delay và TOP 3 NAS Delay; loại AK/HI trước khi xếp hạng.
+SELECT
+ {
+  [Measures].[Carrier Delay Minutes],
+  [Measures].[NAS Delay Minutes]
+ } ON COLUMNS,
+ NON EMPTY [Cau_14] ON ROWS
+FROM [FlightCube]
+WHERE ([Date].[Year].&[2024]);

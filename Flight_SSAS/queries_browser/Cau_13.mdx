@@ -1,0 +1,13 @@
+-- Cau_13. Top 5 tuyến từ 1.500 dặm theo Late Aircraft Delay tháng 12/2024.
+SELECT
+ {
+  [Measures].[Route Distance Miles],
+  [Measures].[Total Flights],
+  [Measures].[Operated Flights],
+  [Measures].[Late Aircraft Delay Minutes],
+  [Measures].[Departure Delay Minutes],
+  [Measures].[Average Arrival Delay]
+ } ON COLUMNS,
+ NON EMPTY [Cau_13] ON ROWS
+FROM [FlightCube]
+WHERE ([Date].[Month].&[202412]);

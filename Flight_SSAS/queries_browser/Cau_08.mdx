@@ -1,0 +1,10 @@
+-- Cau_08. Tuyến dài 1.000–2.000 dặm, có ít nhất 50 chuyến trong mẫu năm 2024.
+SELECT
+ {
+  [Measures].[Route Distance Miles],
+  [Measures].[Total Flights],
+  [Measures].[Operated Flights]
+ } ON COLUMNS,
+ NON EMPTY [Cau_08] ON ROWS
+FROM [FlightCube]
+WHERE ([Date].[Year].&[2024]);

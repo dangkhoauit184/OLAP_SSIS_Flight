@@ -12,12 +12,12 @@ Tham khảo chương 3 của đồ án **Xây dựng kho dữ liệu FULL TMDB M
 | 3.2 Data Source | `Flight_DW.ds`, Windows Authentication, provider `MSOLEDBSQL` |
 | 3.3 Data Source View | `Flight_DW.dsv`, 8 Named Query và 8 quan hệ khóa |
 | 3.4 Dimension | 7 Dimension dùng chung; sân bay có hai vai trò trong Cube |
-| 3.5 Cube và Measures | `FlightCube.cube`, 1 Measure Group, 16 measure gốc, 5 measure tính toán |
+| 3.5 Cube và Measures | `FlightCube.cube`, 1 Measure Group, 16 measure gốc, 5 measure tính toán, 2 KPI (`Cancellation Rate KPI`, `Departure Delay Rate KPI`) |
 | 3.6 Bridge của dữ liệu phim | Flight không có quan hệ nhiều-nhiều tương ứng; không tạo bridge không cần thiết |
 | 3.7 Dimension Usage | 8 quan hệ `Regular` từ Measure Group đến các chiều |
 | 3.8 Phân cấp và Attribute Relationships | Calendar, Geography, Daily Schedule, Airlines; khóa quý/tháng chứa năm |
 | 3.9 Deploy và Process | Script triển khai tương thích SQL Server 2025, đã Process Full thực tế |
-| 3.10 Cube Browser, Excel Pivot, MDX | 15 file MDX, kết quả CSV/JSON, hướng dẫn bố trí các trường bên dưới |
+| 3.10 Cube Browser, Excel Pivot, MDX | 15 file MDX, 15 Dynamic Named Sets (`Truy van 15 cau`), `queries_browser/`, `Excel_PivotTable_15_cau.xlsx`, kết quả CSV/JSON |
 
 ## 2. Quy ước nghiệp vụ
 
@@ -29,17 +29,20 @@ Tham khảo chương 3 của đồ án **Xây dựng kho dữ liệu FULL TMDB M
 - **Departure Delay Rate:** số chuyến không hủy có `DEP_DELAY >= 15` / số chuyến không hủy có `DEP_DELAY`. Ngưỡng 15 phút đã được người dùng xác nhận.
 - **Cancellation Rate:** `Cancelled Flights / Total Flights`. Các tỷ lệ trả `NULL` khi mẫu số bằng 0, lưu dạng 0–1 và hiển thị theo `%`.
 - **Route Distance Miles:** tổng khoảng cách / tổng số chuyến trong ngữ cảnh. Mỗi cặp sân bay trong nguồn hiện có một cự ly cố định; script Build kiểm tra điều này trước khi tạo mô hình. Khoảng cách không được cộng rồi dùng như cự ly của một tuyến.
+- **2 KPI đánh giá hiệu suất (DisplayFolder `KPIs`):**
+  - `Cancellation Rate KPI`: giá trị `[Measures].[Cancellation Rate]`, mục tiêu `<= 2%` (`Goal = 0.02`), Status `1` (đạt `<= 2%`), `0` (cảnh báo `2%–3%`), `-1` (vượt `> 3%`), Trend so sánh với kỳ trước trên `[Date].[Calendar]`.
+  - `Departure Delay Rate KPI`: giá trị `[Measures].[Departure Delay Rate]`, mục tiêu `<= 20%` (`Goal = 0.20`), Status `1` (đạt `<= 20%`), `0` (cảnh báo `20%–25%`), `-1` (vượt `> 25%`), Trend so sánh với kỳ trước trên `[Date].[Calendar]`.
 - Các nguyên nhân `Carrier/Weather/NAS/Security/Late Aircraft Delay` là các phút nguyên nhân trễ từ nguồn; không cộng thêm chúng vào `ARR_DELAY` để tránh tính hai lần.
 
 Trong mẫu có 868 chuyến hủy; 33 chuyến hủy vẫn có `DEP_DELAY`. Chúng vẫn có mặt trong Fact và được đếm là hủy, nhưng không vào chỉ số trễ của chuyến không hủy. Có 387 chuyến không hủy thiếu `ARR_DELAY`; chúng không vào mẫu số trung bình đến. CSV không có cờ `DIVERTED`, nên không suy diễn nhóm này thành trạng thái chuyển hướng hay đúng giờ.
 
 ### Bang và vùng lãnh thổ
 
-`reference/airport_states.csv` được trích từ `origin_state_nm` và `dest_state_nm` trong dataset gốc `flight_data_2024.csv`, đối chiếu trên 7.079.081 bản ghi, đủ 342 sân bay. Xem `reference/provenance.json`.
+`reference/airport_states.csv` được trích từ `origin_state_nm` và `dest_state_nm` trong dataset gốc `flight_data_2024.csv`, đối chiếu trên 7.079.081 bản ghi, đủ 342 sân bay. Xem `reference/provenance.json`. Gói SSIS (`DFT_Load_DIM_AIRPORT`) nạp trực tiếp bảng tra này qua nhánh `Merge Join` để điền `STATE_CODE` và `STATE_NAME` vào `dbo.DIM_AIRPORT`, nên `model/DimAirport.sql` đọc thẳng từ `dbo.DIM_AIRPORT` mà không còn hardcode 342 dòng `VALUES` trong DSV.
 
 Không lấy hậu tố `CITY_NAME` làm bang sân bay: DCA/IAD có thành phố thị trường Washington, DC nhưng bang sân bay trong nguồn là **VA**. `CITY_LABEL` vẫn là thành phố thị trường gốc. Bang/vùng lãnh thổ được giữ theo nguồn, gồm PR, VI và mã TT của BTS. Không gán tất cả mã này thành một trong 50 tiểu bang.
 
-Khi đổi mẫu sang sân bay chưa có trong bảng tra, Build sẽ báo lỗi yêu cầu cập nhật bảng tra. Không tự gán một bang mặc định.
+Khi đổi mẫu sang sân bay chưa có trong bảng tra, cả SSIS (`Verify_Load` kiểm tra mã 51004) và `Build-FlightModel.ps1` sẽ báo lỗi yêu cầu cập nhật bảng tra. Không tự gán một bang mặc định.
 
 ### Bốn khung giờ của câu 15
 
@@ -78,9 +81,7 @@ Các Named Query nằm trong `model/*.sql`, được nhúng vào DSV. Chúng kh�
 
 ## 5. Triển khai lại sau khi chạy SSIS
 
-Chạy SSIS toàn bộ trước, xác nhận `Verify_Load` thành công. SSIS full refresh xóa/tạo lại bảng, nên cần Process Full Cube để nạp lại dữ liệu và các khóa Dimension.
-
-**Một lần cho cấu hình nguồn, và chạy lại sau SSIS full refresh:** mở `sql/ssas_service_read_access.sql` trong SSMS trên SQL Server cục bộ và thực thi bằng tài khoản có quyền tạo login/user, cấp SELECT. Script chỉ cấp SELECT trên sáu bảng cho `NT SERVICE\MSSQLServerOLAPService`; nếu dịch vụ SSAS dùng tài khoản khác thì thay đúng tài khoản trong script.
+Chạy SSIS toàn bộ trước, xác nhận `Verify_Load` thành công. Tác vụ `Create_DIM_FACT_Table` trong SSIS đã tự động cấp lại quyền `SELECT` trên sáu bảng cho `NT SERVICE\MSSQLServerOLAPService` sau mỗi lượt full refresh (chỉ cần chạy thủ công `sql/ssas_service_read_access.sql` ở lần thiết lập quyền ban đầu nếu dịch vụ SSAS dùng tài khoản khác hoặc user chưa có quyền tạo DB user). Sau khi SSIS hoàn tất, chạy Process Full Cube để nạp lại dữ liệu và các khóa Dimension.
 
 **Từ Git Bash tại thư mục repository:**
 
@@ -122,9 +123,9 @@ Python cần `pandas`. `verify_query_results.py` tính lại 15 đáp án từ C
 
 ## 7. Cube Browser và Excel Pivot theo 15 câu
 
-**Cube Browser:** kéo các Dimension/Hierarchy vào vùng hàng, Measures vào vùng dữ liệu, đặt bộ lọc năm 2024. Các điều kiện Top N, OR, xếp hạng theo từng nhóm có thể vượt quá khả năng thao tác kéo thả của Browser; dùng file MDX làm kết quả chuẩn cho các câu đó.
+**Cube Browser:** kéo các Dimension/Hierarchy vào vùng hàng, Measures vào vùng dữ liệu, đặt bộ lọc năm 2024. Do các điều kiện Top N, OR hoặc xếp hạng theo từng nhóm vượt quá thao tác kéo thả của chế độ Design Mode, Cube `FlightCube` đã tích hợp sẵn 15 Dynamic Named Set `[Cau_01]`–`[Cau_15]` trong thư mục `Truy van 15 cau` và 15 truy vấn tương ứng tại `queries_browser/` để chạy trực tiếp ở chế độ **Query Mode**. Bộ 15 file trong `queries/` vẫn là nguồn MDX chuẩn độc lập trên SSMS.
 
-**Excel:** Data → Get Data → From Database → From Analysis Services (hoặc trình kết nối Analysis Services tương ứng phiên bản Excel) → server `localhost` → chọn `Flight_SSAS/FlightCube` → PivotTable. File `Flight_SSAS.odc` cũng chứa cấu hình kết nối Cube, không chứa mật khẩu. Dùng Measure đã tính trong Cube cho tỷ lệ/trung bình, không lấy Average của một tỷ lệ đã tổng hợp.
+**Excel:** Mở trực tiếp `Flight_SSAS/Excel_PivotTable_15_cau.xlsx` (đã trỏ sẵn tới `localhost` / `Flight_SSAS` / `FlightCube`, kết nối tên `FlightCube`) và nhấn **Refresh All**, hoặc tự tạo từ Excel bằng Data → Get Data → From Database → From Analysis Services → server `localhost` → chọn `Flight_SSAS/FlightCube` → PivotTable. File `Flight_SSAS.odc` cũng chứa cấu hình kết nối Cube, không chứa mật khẩu. Dùng Measure đã tính trong Cube cho tỷ lệ/trung bình, không lấy Average của một tỷ lệ đã tổng hợp.
 
 | Câu | Rows trong Browser/Pivot | Values | Bộ lọc/thao tác |
 |---:|---|---|---|
@@ -152,7 +153,7 @@ Không dùng một Top N toàn cục thay cho Top N trong từng bang/khung gi�
 python .\Flight_SSAS\scripts\Extract-AirportStates.py --raw D:\OLAP\flight_data_2024.csv
 ```
 
-Script chỉ đọc bốn cột mã sân bay/tên bang của nguồn lớn và xuất bảng tra nhỏ. Không đưa file CSV gốc vào Git. Khi đổi bảng tra hoặc Named Query, chạy `Build-FlightModel.ps1` để cập nhật DSV, rồi Deploy, MDX và kiểm chứng kết quả theo dataset mới. Sao lưu các chỉnh sửa Designer riêng trước khi sinh lại toàn bộ mô hình.
+Script chỉ đọc bốn cột mã sân bay/tên bang của nguồn lớn và xuất ra `reference/airport_states.csv`. Không đưa file CSV gốc vào Git. Khi đổi bảng tra, chạy lại SSIS (`Package.dtsx`) để cập nhật `DIM_AIRPORT`, rồi chạy Deploy, MDX và kiểm chứng kết quả theo dataset mới. Chỉ chạy `Build-FlightModel.ps1` khi cần tái tạo toàn bộ file SSAS, và sao lưu các chỉnh sửa Designer riêng trước khi sinh lại.
 
 ## 9. Tài liệu tham chiếu
 

@@ -1,0 +1,9 @@
+-- Cau_02. Số chuyến không hủy và trễ hạ cánh trung bình theo quý/tháng năm 2024.
+SELECT
+ {
+  [Measures].[Operated Flights],
+  [Measures].[Average Arrival Delay]
+ } ON COLUMNS,
+ NON EMPTY [Cau_02] ON ROWS
+FROM [FlightCube]
+WHERE ([Date].[Year].&[2024]);

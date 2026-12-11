@@ -82,18 +82,6 @@ if unknown:raise RuntimeError('Unmapped state names: '+str(unknown))
 reference=pd.DataFrame([{'AIRPORT_CODE':a,'STATE_CODE':codes[next(iter(states[a]))],'STATE_NAME':next(iter(states[a]))} for a in sorted(airports)])
 out=project/'reference';out.mkdir(exist_ok=True)
 reference.to_csv(out/'airport_states.csv',index=False,encoding='utf-8')
-values=',\n'.join("(N'%s',N'%s',N'%s')"%(r.AIRPORT_CODE,r.STATE_CODE,r.STATE_NAME.replace("'","''")) for r in reference.itertuples())
-query='''-- Airport states extracted from the original dataset, not market-city suffixes.
-SELECT a.AIRPORT_ID, a.AIRPORT_CODE, a.CITY_NAME,
-       CONVERT(nvarchar(2), s.STATE_CODE) AS STATE_CODE,
-       CONVERT(nvarchar(100), s.STATE_NAME) AS STATE_NAME,
-       CONVERT(nvarchar(100), RTRIM(LEFT(a.CITY_NAME, LEN(RTRIM(a.CITY_NAME)) - 4))) AS CITY_LABEL
-FROM dbo.DIM_AIRPORT a
-JOIN (VALUES
-'''+values+'''
-) s(AIRPORT_CODE, STATE_CODE, STATE_NAME) ON a.AIRPORT_CODE=s.AIRPORT_CODE
-'''
-(project/'model'/'DimAirport.sql').write_text(query,encoding='utf-8')
-metadata={'source_file':raw.name,'source_bytes':raw.stat().st_size,'source_rows_scanned':rows,'columns_used':['origin','origin_state_nm','dest','dest_state_nm'],'airports':len(reference),'state_names':names,'notes':'No flight rows or dates generated. State names are read from the original CSV. Full original CSV is not published.'}
+metadata={'source_file':raw.name,'source_bytes':raw.stat().st_size,'source_rows_scanned':rows,'columns_used':['origin','origin_state_nm','dest','dest_state_nm'],'airports':len(reference),'state_names':names,'notes':'No flight rows or dates generated. State names are read from the original CSV into reference/airport_states.csv for SSIS DIM_AIRPORT loading.'}
 (out/'provenance.json').write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding='utf-8')
 print('Extracted',len(reference),'airport states from',rows,'real flight rows. DCA/IAD:',reference[reference.AIRPORT_CODE.isin(['DCA','IAD'])].to_dict('records'))

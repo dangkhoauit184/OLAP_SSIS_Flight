@@ -1,0 +1,8 @@
+-- Cau_09. Hãng có tổng chuyến cao nhất và thấp nhất năm 2024.
+SELECT
+ {
+  [Measures].[Total Flights]
+ } ON COLUMNS,
+ NON EMPTY [Cau_09] ON ROWS
+FROM [FlightCube]
+WHERE ([Date].[Year].&[2024]);

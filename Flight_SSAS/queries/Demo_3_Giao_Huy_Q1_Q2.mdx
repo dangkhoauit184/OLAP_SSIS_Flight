@@ -1,0 +1,13 @@
+﻿-- BƯỚC 3: GIAO (INTERSECT) của Top 3 Quý 1 và Top 3 Quý 2 năm 2024
+WITH
+SET [Top3_Q1] AS
+  TOPCOUNT([Origin Airport].[Airport Code].[Airport Code].Members,
+    3, ([Measures].[Cancelled Flights], [Date].[Quarter].&[20241]))
+SET [Top3_Q2] AS
+  TOPCOUNT([Origin Airport].[Airport Code].[Airport Code].Members,
+    3, ([Measures].[Cancelled Flights], [Date].[Quarter].&[20242]))
+SELECT
+  { ([Measures].[Cancelled Flights], [Date].[Quarter].&[20241]),
+    ([Measures].[Cancelled Flights], [Date].[Quarter].&[20242]) } ON COLUMNS,
+  INTERSECT([Top3_Q1], [Top3_Q2]) ON ROWS
+FROM [FlightCube];

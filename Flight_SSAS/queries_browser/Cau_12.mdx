@@ -1,0 +1,9 @@
+-- Cau_12. Hãng trừ WN, tổng chuyến từ 300, sắp theo Weather Delay giảm dần.
+SELECT
+ {
+  [Measures].[Total Flights],
+  [Measures].[Weather Delay Minutes]
+ } ON COLUMNS,
+ NON EMPTY [Cau_12] ON ROWS
+FROM [FlightCube]
+WHERE ([Date].[Year].&[2024]);

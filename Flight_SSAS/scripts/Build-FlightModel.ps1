@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$SqlServer = '(local)',
     [string]$SqlDatabase = 'Flight_DW',
     [string]$ProjectDirectory = (Split-Path $PSScriptRoot -Parent)
@@ -53,9 +53,10 @@ try {
     if ([int]$check.ExecuteScalar() -ne 0) { throw 'A route has multiple distances. Review the route grain before building.' }
     $check.CommandText = "SELECT COUNT(*) FROM dbo.DIM_AIRPORT WHERE CITY_NAME IS NULL OR LEN(RTRIM(CITY_NAME))<5 OR SUBSTRING(RTRIM(CITY_NAME),LEN(RTRIM(CITY_NAME))-3,2)<>', '"
     if ([int]$check.ExecuteScalar() -ne 0) { throw 'Airport city names must end in a valid comma and state/territory code.' }
-    $referenceQuery=$dsv.Schema.Tables['DimAirport'].ExtendedProperties['QueryDefinition']
-    $check.CommandText="SELECT (SELECT COUNT(*) FROM dbo.DIM_AIRPORT)-(SELECT COUNT(*) FROM ($referenceQuery) a)"
-    if ([int]$check.ExecuteScalar() -ne 0) { throw 'An airport is missing from reference/airport_states.csv. Refresh the state lookup from the original dataset.' }
+    $check.CommandText = "SELECT COUNT(*) FROM dbo.DIM_AIRPORT WHERE STATE_CODE IS NULL OR LEN(RTRIM(STATE_CODE))<>2 OR STATE_NAME IS NULL OR LEN(RTRIM(STATE_NAME))=0"
+    if ([int]$check.ExecuteScalar() -ne 0) { throw 'Every airport in dbo.DIM_AIRPORT must have a valid STATE_CODE and STATE_NAME populated from reference/airport_states.csv.' }
+    $check.CommandText = "SELECT COUNT(*) FROM dbo.DIM_TIME WHERE HOUR_NUM IS NULL OR HOUR_NUM<0 OR HOUR_NUM>23 OR TIME_OF_DAY NOT IN (N'Sáng',N'Trưa',N'Chiều',N'Tối')"
+    if ([int]$check.ExecuteScalar() -ne 0) { throw 'Every time row in dbo.DIM_TIME must use 0..23 HOUR_NUM and the 4 unified TIME_OF_DAY bands.' }
 } finally { $connection.Close(); $connection.Dispose() }
 
 foreach ($mapping in @(
@@ -224,8 +225,67 @@ CREATE MEMBER CURRENTCUBE.[Measures].[Departure Delay Rate] AS
 CREATE MEMBER CURRENTCUBE.[Measures].[Route Distance Miles] AS
  IIF([Measures].[Total Flights]=0,NULL,[Measures].[Distance Miles Sum]/[Measures].[Total Flights]),
  FORMAT_STRING='#,0.00',DISPLAY_FOLDER='Distance',VISIBLE=1;
+CREATE DYNAMIC SET CURRENTCUBE.[Cau_01] AS {[Carrier].[Carrier Code].&[AA]}, DISPLAY_FOLDER = 'Truy van 15 cau';
+CREATE DYNAMIC SET CURRENTCUBE.[Cau_02] AS HIERARCHIZE(UNION([Date].[Calendar].[Quarter].Members, [Date].[Calendar].[Month].Members)), DISPLAY_FOLDER = 'Truy van 15 cau';
+CREATE DYNAMIC SET CURRENTCUBE.[Cau_03] AS TOPCOUNT(NONEMPTY([Origin Airport].[Airport Code].[Airport Code].Members, [Measures].[Operated Flights]), 5, [Measures].[Operated Flights]), DISPLAY_FOLDER = 'Truy van 15 cau';
+CREATE DYNAMIC SET CURRENTCUBE.[Cau_04] AS ORDER(FILTER([Carrier].[Carrier Code].[Carrier Code].Members, [Measures].[Cancelled Flights] >= 100), [Measures].[Cancelled Flights], BDESC), DISPLAY_FOLDER = 'Truy van 15 cau';
+CREATE DYNAMIC SET CURRENTCUBE.[Cau_05] AS TOPCOUNT([Carrier].[Carrier Code].[Carrier Code].Members, 3, [Measures].[Departure Delay Minutes]), DISPLAY_FOLDER = 'Truy van 15 cau';
+CREATE DYNAMIC SET CURRENTCUBE.[Cau_06] AS ORDER(NONEMPTY([Carrier].[Carrier Code].[Carrier Code].Members, [Measures].[Total Flights]), [Measures].[Cancellation Rate], BDESC), DISPLAY_FOLDER = 'Truy van 15 cau';
+CREATE DYNAMIC SET CURRENTCUBE.[Cau_07] AS CROSSJOIN(
+  EXCEPT([Origin Airport].[State].[State].Members, {[Origin Airport].[State].&[CA], [Origin Airport].[State].&[TX]}),
+  [Date].[Month].[Month].Members), DISPLAY_FOLDER = 'Truy van 15 cau';
+CREATE DYNAMIC SET CURRENTCUBE.[Cau_08] AS ORDER(FILTER(NONEMPTY([Route].[Route].[Route].Members, [Measures].[Total Flights]),
+  [Measures].[Route Distance Miles] >= 1000 AND [Measures].[Route Distance Miles] <= 2000 AND [Measures].[Total Flights] >= 50),
+  [Measures].[Total Flights], BDESC), DISPLAY_FOLDER = 'Truy van 15 cau';
+CREATE DYNAMIC SET CURRENTCUBE.[Cau_09] AS UNION(
+  TOPCOUNT(NONEMPTY([Carrier].[Carrier Code].[Carrier Code].Members, [Measures].[Total Flights]), 1, [Measures].[Total Flights]),
+  BOTTOMCOUNT(NONEMPTY([Carrier].[Carrier Code].[Carrier Code].Members, [Measures].[Total Flights]), 1, [Measures].[Total Flights])), DISPLAY_FOLDER = 'Truy van 15 cau';
+CREATE DYNAMIC SET CURRENTCUBE.[Cau_10] AS ORDER(FILTER([Origin Airport].[Airport Code].[Airport Code].Members,
+  [Measures].[Operated Flights] > 200 AND [Measures].[Average Arrival Delay] > 15),
+  [Measures].[Average Arrival Delay], BDESC), DISPLAY_FOLDER = 'Truy van 15 cau';
+CREATE DYNAMIC SET CURRENTCUBE.[Cau_11] AS GENERATE([Origin Airport].[State].[State].Members,
+  TOPCOUNT(NONEMPTY(
+   {[Origin Airport].[State].CurrentMember} * [Origin Airport].[Airport Code].[Airport Code].Members,
+   [Measures].[Operated Flights]), 3, [Measures].[Operated Flights])), DISPLAY_FOLDER = 'Truy van 15 cau';
+CREATE DYNAMIC SET CURRENTCUBE.[Cau_12] AS ORDER(FILTER(EXCEPT([Carrier].[Carrier Code].[Carrier Code].Members, {[Carrier].[Carrier Code].&[WN]}),
+  [Measures].[Total Flights] >= 300), [Measures].[Weather Delay Minutes], BDESC), DISPLAY_FOLDER = 'Truy van 15 cau';
+CREATE DYNAMIC SET CURRENTCUBE.[Cau_13] AS TOPCOUNT(FILTER(NONEMPTY([Route].[Route].[Route].Members, [Measures].[Total Flights]),
+  [Measures].[Route Distance Miles] >= 1500), 5, [Measures].[Late Aircraft Delay Minutes]), DISPLAY_FOLDER = 'Truy van 15 cau';
+CREATE DYNAMIC SET CURRENTCUBE.[Cau_14] AS UNION(TOPCOUNT(NONEMPTY(EXISTS([Origin Airport].[Airport Code].[Airport Code].Members,
+  EXCEPT([Origin Airport].[State].[State].Members, {[Origin Airport].[State].&[AK], [Origin Airport].[State].&[HI]})),
+  [Measures].[Total Flights]), 3, [Measures].[Carrier Delay Minutes]),
+       TOPCOUNT(NONEMPTY(EXISTS([Origin Airport].[Airport Code].[Airport Code].Members,
+  EXCEPT([Origin Airport].[State].[State].Members, {[Origin Airport].[State].&[AK], [Origin Airport].[State].&[HI]})),
+  [Measures].[Total Flights]), 3, [Measures].[NAS Delay Minutes])), DISPLAY_FOLDER = 'Truy van 15 cau';
+CREATE DYNAMIC SET CURRENTCUBE.[Cau_15] AS GENERATE([Departure Time].[Time Band].[Time Band].Members,
+  TOPCOUNT(FILTER(
+   {[Departure Time].[Time Band].CurrentMember} * [Carrier].[Carrier Code].[Carrier Code].Members,
+   [Measures].[Operated Flights] >= 100 AND [Measures].[Departure Observations] > 0),
+   2, [Measures].[Departure Delay Rate])), DISPLAY_FOLDER = 'Truy van 15 cau';
 '@
 [void]$script.Commands.Add($command)
+
+$kpiCancel = $cube.Kpis.Add('Cancellation Rate KPI', 'Cancellation Rate KPI')
+$kpiCancel.AssociatedMeasureGroupID = 'FlightFacts'
+$kpiCancel.DisplayFolder = 'KPIs'
+$kpiCancel.Description = 'Target cancellation rate <= 2.00% (warning <= 3.00%).'
+$kpiCancel.Value = '[Measures].[Cancellation Rate]'
+$kpiCancel.Goal = '0.02'
+$kpiCancel.Status = 'CASE WHEN ISEMPTY(KPIValue("Cancellation Rate KPI")) THEN NULL WHEN KPIValue("Cancellation Rate KPI") <= KPIGoal("Cancellation Rate KPI") THEN 1 WHEN KPIValue("Cancellation Rate KPI") <= 0.03 THEN 0 ELSE -1 END'
+$kpiCancel.Trend = 'CASE WHEN ISEMPTY((KPIValue("Cancellation Rate KPI"), [Date].[Calendar].CurrentMember.PrevMember)) OR ISEMPTY(KPIValue("Cancellation Rate KPI")) THEN 0 WHEN KPIValue("Cancellation Rate KPI") < (KPIValue("Cancellation Rate KPI"), [Date].[Calendar].CurrentMember.PrevMember) THEN 1 WHEN KPIValue("Cancellation Rate KPI") = (KPIValue("Cancellation Rate KPI"), [Date].[Calendar].CurrentMember.PrevMember) THEN 0 ELSE -1 END'
+$kpiCancel.StatusGraphic = 'Traffic Light'
+$kpiCancel.TrendGraphic = 'Standard Arrow'
+
+$kpiDelay = $cube.Kpis.Add('Departure Delay Rate KPI', 'Departure Delay Rate KPI')
+$kpiDelay.AssociatedMeasureGroupID = 'FlightFacts'
+$kpiDelay.DisplayFolder = 'KPIs'
+$kpiDelay.Description = 'Target departure delay rate (>= 15 min) <= 20.00% (warning <= 25.00%).'
+$kpiDelay.Value = '[Measures].[Departure Delay Rate]'
+$kpiDelay.Goal = '0.20'
+$kpiDelay.Status = 'CASE WHEN ISEMPTY(KPIValue("Departure Delay Rate KPI")) THEN NULL WHEN KPIValue("Departure Delay Rate KPI") <= KPIGoal("Departure Delay Rate KPI") THEN 1 WHEN KPIValue("Departure Delay Rate KPI") <= 0.25 THEN 0 ELSE -1 END'
+$kpiDelay.Trend = 'CASE WHEN ISEMPTY((KPIValue("Departure Delay Rate KPI"), [Date].[Calendar].CurrentMember.PrevMember)) OR ISEMPTY(KPIValue("Departure Delay Rate KPI")) THEN 0 WHEN KPIValue("Departure Delay Rate KPI") < (KPIValue("Departure Delay Rate KPI"), [Date].[Calendar].CurrentMember.PrevMember) THEN 1 WHEN KPIValue("Departure Delay Rate KPI") = (KPIValue("Departure Delay Rate KPI"), [Date].[Calendar].CurrentMember.PrevMember) THEN 0 ELSE -1 END'
+$kpiDelay.StatusGraphic = 'Traffic Light'
+$kpiDelay.TrendGraphic = 'Standard Arrow'
 
 function Save-MajorObject($object,[string]$path,[bool]$writeReadOnlyProperties=$false) {
     $settings=New-Object Xml.XmlWriterSettings

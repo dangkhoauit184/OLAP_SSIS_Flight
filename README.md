@@ -2,7 +2,7 @@
 
 Project SSIS nạp CSV chuyến bay năm 2024 vào `Flight_DW`, phục vụ xây cube SSAS. File CSV đi kèm có **50.142 bản ghi, 366 ngày, mỗi ngày 137 bản ghi và 18 cột**.
 
-Project **`Flight_SSAS`** đã có Data Source, DSV, 7 Dimension dùng chung, 8 chiều Cube, 21 chỉ số và 15 truy vấn MDX. Xem [hướng dẫn SSAS](Flight_SSAS/docs/SSAS_GUIDE.md), [kết quả và nhận xét](Flight_SSAS/docs/QUERY_RESULTS.md), [xác minh 15 truy vấn](Flight_SSAS/results/verification.json). Database SSAS là `Flight_SSAS`, cube `FlightCube`; nguồn SQL vẫn là `Flight_DW`.
+Project **`Flight_SSAS`** đã có Data Source, DSV, 7 Dimension dùng chung, 8 chiều Cube, 21 chỉ số, 2 KPI (`Cancellation Rate KPI`, `Departure Delay Rate KPI`), 15 Dynamic Named Sets (`Truy van 15 cau`) và bộ truy vấn Browser/Excel/MDX hoàn chỉnh (`queries_browser/`, `Excel_PivotTable_15_cau.xlsx`). Database SSAS là `Flight_SSAS`, cube `FlightCube`; nguồn SQL vẫn là `Flight_DW`. Báo cáo trực quan Power BI Desktop kết nối trực tiếp (`Connect live`) nằm tại `..\PowerBI\Flight_2024_Report.pbip`.
 
 ## Chạy trên máy của bạn
 
@@ -10,7 +10,8 @@ Project **`Flight_SSAS`** đã có Data Source, DSV, 7 Dimension dùng chung, 8 
 2. Trong SQL Server, chạy `SQLQuery1.sql` nếu chưa có database `Flight_DW`.
 3. Trong Connection Managers của `Package.dtsx`:
    - Kết nối `DESKTOP-7IVUF8R.Flight_DW`: tên connection được giữ để các task tiếp tục tham chiếu đúng; server mặc định là `(local)`, database `Flight_DW`. Nếu dùng instance khác, chọn server tương ứng trên máy bạn.
-   - `FlatFile_FlightData`: chọn `flight_cleaned_50k.csv`. Đường dẫn mặc định vẫn là `D:\OLAP\flight_cleaned_50k.csv`; có thể Browse tới bản CSV trong repository.
+   - `FlatFile_FlightData`: cấu hình UTF-8 (`CodePage 65001`), trỏ trực tiếp tới `D:\OLAPSSIS\SSIS\flight_cleaned_50k.csv` trong repository (không phụ thuộc đường dẫn ngoài).
+   - `FlatFile_AirportStates`: cấu hình UTF-8 (`CodePage 65001`), trỏ tới `D:\OLAPSSIS\SSIS\Flight_SSAS\reference\airport_states.csv` để nạp trực tiếp `STATE_CODE` và `STATE_NAME` vào `DIM_AIRPORT`.
 4. Chạy **toàn bộ package** từ Control Flow. Task cuối `Verify_Load` phải thành công.
 5. Chạy `sql/verify_load.sql` trong SSMS để đối chiếu số liệu với CSV đi kèm.
 
@@ -20,18 +21,20 @@ Project **`Flight_SSAS`** đã có Data Source, DSV, 7 Dimension dùng chung, 8 
 
 ```text
 Drop_All_Tables
-  -> Create_DIM_FACT_Table (gồm 6 khóa ngoại)
-  -> Load các Dimension
+  -> Create_DIM_FACT_Table (gồm 6 khóa ngoại và tự động cấp lại SELECT cho NT SERVICE\MSSQLServerOLAPService)
+  -> Load các Dimension (DIM_AIRPORT có STATE_CODE/STATE_NAME; DIM_TIME chuẩn hóa % 24 và 4 khung Sáng/Trưa/Chiều/Tối)
   -> Load Fact
-  -> Verify_Load
+  -> Verify_Load (kiểm tra nguồn, FK, STATE_CODE/STATE_NAME và miền giá trị DIM_TIME)
 ```
 
-`DFT_Load_DIM_AIRPORT` kết hợp hai vai trò:
+`DFT_Load_DIM_AIRPORT` kết hợp hai vai trò và ghép mã bang từ bảng tra:
 
 ```text
 Flat File Source (origin) -> Data Conversion ------------+
-                                                       +-> Union All Airports -> Sort DISTINCT -> DIM_AIRPORT
-Flat File Source Destination (dest) -> Data Conversion --+
+                                                       +-> Union All Airports -> Sort DISTINCT -> Merge Join (Left Outer) -> DIM_AIRPORT
+Flat File Source Destination (dest) -> Data Conversion --+                                                ^
+                                                                                                         |
+Flat File Source Airport States (airport_states.csv) -> Data Conversion -> Sort DISTINCT ---------------+
 ```
 
 Việc loại trùng dùng `AIRPORT_CODE`, nên cùng một sân bay chỉ có một khóa thay thế. Cả `ORIGIN_AIRPORT_ID` và `DEST_AIRPORT_ID` tham chiếu bảng này.
@@ -43,7 +46,7 @@ Trong luồng Fact:
 - `Lookup_Date` dùng chuỗi ngày ISO `yyyy-MM-dd` được chuyển kiểu tường minh trong truy vấn, giữ metadata nhất quán khi dùng các provider SQL Server khác nhau.
 - Derived Column chuyển các giờ dự kiến và cờ hủy sang số nguyên; khoảng cách và độ trễ sang số thực. Ô trống hợp lệ được giữ thành `NULL`; độ trễ âm vẫn giữ nguyên.
 - Destination bật `Keep nulls`, không ánh xạ `FLIGHT_ID` vì cột này tự tăng.
-- `Verify_Load` so sánh số dòng Fact với biến đếm nguồn, kiểm tra đủ khóa Dimension và đủ sáu khóa ngoại đang bật, được SQL Server tin cậy. Bước này không cố định số dòng nguồn thành 50.142.
+- `Verify_Load` so sánh số dòng Fact với biến đếm nguồn, kiểm tra đủ khóa Dimension, đủ sáu khóa ngoại đang bật được SQL Server tin cậy, đồng thời kiểm tra không thiếu `STATE_CODE`/`STATE_NAME` trong `DIM_AIRPORT` (`51004`) và hợp lệ miền giá trị `HOUR_NUM`/`TIME_OF_DAY` trong `DIM_TIME` (`51005`). Bước này không cố định số dòng nguồn thành 50.142.
 
 Các Data Flow trì hoãn validation tới lúc chạy để schema được tạo trước khi kiểm tra metadata bảng đích.
 

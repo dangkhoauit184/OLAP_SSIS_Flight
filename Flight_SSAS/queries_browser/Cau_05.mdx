@@ -1,0 +1,9 @@
+-- Cau_05. Top 3 hãng theo tổng phút trễ cất cánh trong quý 2/2024.
+SELECT
+ {
+  [Measures].[Operated Flights],
+  [Measures].[Departure Delay Minutes]
+ } ON COLUMNS,
+ NON EMPTY [Cau_05] ON ROWS
+FROM [FlightCube]
+WHERE ([Date].[Quarter].&[20242]);
