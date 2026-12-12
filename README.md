@@ -2,9 +2,25 @@
 
 Project SSIS nạp CSV chuyến bay năm 2024 vào `Flight_DW`, phục vụ xây cube SSAS. File CSV đi kèm có **50.142 bản ghi, 366 ngày, mỗi ngày 137 bản ghi và 18 cột**.
 
-Project **`Flight_SSAS`** đã có Data Source, DSV, 7 Dimension dùng chung, 8 chiều Cube, 21 chỉ số, 2 KPI (`Cancellation Rate KPI`, `Departure Delay Rate KPI`), 15 Dynamic Named Sets (`Truy van 15 cau`) và bộ truy vấn Browser/Excel/MDX hoàn chỉnh (`queries_browser/`, `Excel_PivotTable_15_cau.xlsx`). Database SSAS là `Flight_SSAS`, cube `FlightCube`; nguồn SQL vẫn là `Flight_DW`. Báo cáo trực quan Power BI Desktop kết nối trực tiếp (`Connect live`) nằm tại `..\PowerBI\Flight_2024_Report.pbip`.
+Project **`Flight_SSAS`** đã có Data Source, DSV, 7 Dimension dùng chung, 8 chiều Cube, 21 chỉ số, 2 KPI (`Cancellation Rate KPI`, `Departure Delay Rate KPI`), 15 Dynamic Named Sets (`Truy van 15 cau`) và bộ truy vấn Browser/Excel/MDX hoàn chỉnh (`queries_browser/`, `Excel_PivotTable_15_cau.xlsx`, `Demo_Top3_Huy_Q1_Q2_Pivot.xlsx`). Database SSAS là `Flight_SSAS`, cube `FlightCube`, nguồn SQL là `Flight_DW`.
 
-## Chạy trên máy của bạn
+## Chạy ngay sau khi `git clone` / `git pull` (1-Click Setup cho đồng đội)
+
+> **Điều kiện trên máy:** Đã cài SQL Server + **SSAS chế độ Multidimensional** (`MSSQLServerOLAPService` đang `Running`) + Visual Studio (có extension Analysis Services).
+
+1. **Pull / Clone repo về bất kỳ thư mục nào:**
+   ```bash
+   git clone https://github.com/dangkhoauit184/OLAP_SSIS_Flight.git
+   ```
+2. **Bấm đúp file `RUN_SETUP_FIRST.bat`** *(nằm ngay thư mục gốc repo)* và chờ khoảng 10–20 giây tới khi thấy dòng xanh **`[PASS] HOAN TAT! SAN SANG DEMO TREN MAY NAY!`**.
+   - Script `Setup-All.ps1` tự động làm trọn gói 5 bước: khởi tạo & nạp đủ **`50.142` dòng** vào `Flight_DW` (đạt `11/11 PASS` theo `sql/verify_load.sql`), cấp quyền đọc cho dịch vụ SSAS, build + deploy + process khối **`Flight_SSAS / FlightCube`**, tạo sẵn file `Flight_SSAS/Flight_SSAS.dwproj.user` trỏ đúng `localhost / Flight_SSAS` và kiểm chứng truy vấn MDX sống (`50.142` chuyến).
+   - *(Nếu máy dùng SQL Server dạng Named Instance như `.\SQLEXPRESS`, mở PowerShell chạy: `.\Setup-All.ps1 -SqlServer ".\SQLEXPRESS"` — nếu muốn mở `SSIS/Package.dtsx` chạy trực tiếp trong Visual Studio từ thư mục mới, thêm cờ `-SyncPackagePaths`).*
+3. **Mở demo ngay:**
+   - **Visual Studio Cube Browser:** Mở `SSIS.slnx` → `Flight_SSAS → Cubes → FlightCube.cube` → tab **Browser**.
+   - **Excel PivotTable (kết nối Live SSAS):** Mở `Flight_SSAS\Excel_PivotTable_15_cau.xlsx` (đủ 15 câu) hoặc `Flight_SSAS\Demo_Top3_Huy_Q1_Q2_Pivot.xlsx` (demo Top 3 hủy Q1 ∩ Q2).
+   - **SSMS MDX:** Connect Analysis Services (`localhost`) → mở `Flight_SSAS\queries\Demo_Full_SSMS_3_Buoc.mdx` hoặc các file `01_*.mdx` đến `15_*.mdx`.
+
+## Chạy thủ công bằng SSIS trong Visual Studio
 
 1. Mở `SSIS.slnx` bằng Visual Studio có extension SSIS như project hiện tại. Kết nối dùng Microsoft OLE DB Driver for SQL Server (`MSOLEDBSQL`, driver 18), đã có trên máy kiểm thử.
 2. Trong SQL Server, chạy `SQLQuery1.sql` nếu chưa có database `Flight_DW`.
